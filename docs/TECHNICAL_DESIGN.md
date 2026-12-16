@@ -1,0 +1,166 @@
+# Technical Design · Inventory Intelligence
+
+Status: **approved 2026-12-15**. Source of truth for the build; update it when the build deviates.
+
+## 1. Problem and measurable outcome
+A consumer products company (USD 80M revenue, 200 products, retail + own website, 15 suppliers) plans inventory in
+spreadsheets. Best-sellers stock out (lost margin), slow movers tie up cash, and the team finds out too late.
+
+The app is what the operations lead opens every morning. Success is measured with three numbers, all computed by code
+from the data and shown in the app (section 6):
+
+| Outcome | Metric |
+|---|---|
+| Fewer stock-outs | Gross margin protected (USD) and stock-out days avoided |
+| Less cash tied up | Excess inventory value released (USD) and carrying cost avoided (USD/year) |
+| Earlier decisions | Days of warning before each stock-out vs. when it happened |
+
+ROI = (margin protected + carrying cost avoided + planner hours saved × hourly cost − app cost) ÷ app cost, with every
+assumption visible and editable. All data is sample data; with the client's data the same calculations run on day one.
+
+## 2. Users and roles
+| Role | Can |
+|---|---|
+| `ops_lead` | See everything, mark alerts as handled/snoozed, adjust stock, ask questions, read the activity log. |
+| `admin` | Everything above + import data, edit master data (section 3), thresholds and ROI assumptions. |
+| Public shopper (no login) | Browse the store and place a simulated order. Never sees costs, suppliers or ops data. |
+
+Roles live in `profiles.role`; RLS policies check it. Supplier and customer portals are out of scope (next steps).
+
+## 3. Screens and flow
+Mobile-first. Two areas with clearly different visual identity, so it is always obvious where you are:
+- **Store** (public, `/`): customer-facing, brand colors, "Staff sign in" button in the header.
+- **Ops** (private, `/ops/*`): a calm, polished workspace the ops lead wants to open every morning: clean surfaces,
+  one confident accent color, semantic colors that mean something (stock-out, excess, late supplier, healthy), clear
+  type hierarchy and numbers that read at a glance. Bottom tab bar on phone, sidebar on desktop, "Store ↗" link in
+  the header. `proxy.ts` protects everything under `/ops`; every page and server action checks session and role again.
+
+The reviewer receives the `/login` link; after sign-in both roles land on `/ops` (Today).
+
+| Route | Who | Content |
+|---|---|---|
+| `/` | public | Store catalog: price and availability band (In stock / Low / Out). |
+| `/shop/[sku]` | public | Store product page; "Place demo order" (simulated, no payment data asked). Each order lowers stock and shows up in Ops. |
+| `/login` | all | Email + password; link back to the store. |
+| `/ops` **Today** | ops_lead, admin | KPI strip (USD at risk, stock-outs in next 30 days, cash in excess stock, late POs). "New since yesterday" badge. Priority list ranked by USD at risk, one-line reason, filter by reason (stock-out / excess / late supplier), actions: open, mark handled, snooze 7 days. |
+| `/ops/products` | ops_lead, admin | All products: search, filter by category/status, sort by cover or USD at risk. |
+| `/ops/products/[sku]` | ops_lead, admin | Days of cover, stock-out date, sales chart (12 months) + stock projection (90 days), inbound POs, **recommendation card** (quantity, supplier, arrival date, cost), **supplier comparison** (unit cost, effective lead time, on-time rate, MOQ, trade-off line), **Adjust stock** (counted quantity + required reason), and for admin **Edit** (price, active, primary supplier). No LLM on this page: every number comes from code. |
+| `/ops/analytics` | ops_lead, admin | Backtest (last 12 months), projection (next 90 days: no action vs. following recommendations), ROI with editable assumptions (admin edits, ops_lead reads). |
+| `/ops/tools` | ops_lead, admin | Hub for secondary screens (keeps the main menu short): Import data, Suppliers, Settings, Activity log, Store, and a few "Planned" cards for upcoming features. |
+| `/ops/tools/import` | admin | Import CSV/XLSX per dataset, template download, row-level validation report, import history. |
+| `/ops/tools/suppliers` | ops_lead (read), admin (edit) | Suppliers with performance; admin edits quoted lead time and per-product cost, MOQ, case pack. |
+| `/ops/tools/settings` | admin | Thresholds (section 5) and ROI assumptions. |
+| `/ops/tools/activity` | ops_lead, admin | Activity log: who did what and when (imports, stock adjustments, edits, alert actions, settings). |
+| Ask panel | ops_lead, admin | On every ops screen (drawer on desktop, full screen on phone). Knows the current page, so "how many days of cover does this product have?" works on a product page. Shows the answer and a collapsible "data used". |
+
+Main ops menu: **Today · Products · Analytics · Tools**, plus the **Ask** button.
+
+**Manual edits** are recorded, never silent: stock changes go through `stock_adjustments` (the user enters the counted
+quantity; the system stores the difference, reason and user) and every edit is written to `audit_log`.
+
+## 4. Data model
+Single warehouse, USD. The demo runs on a fixed **business date** (`settings.business_date`, default `2026-12-15`) so
+numbers are reproducible; store orders are recorded on that date.
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `profiles` | user_id (PK → auth.users), full_name, role | `ops_lead` \| `admin`. |
+| `suppliers` | id, code (unique), name, city, country, quoted_lead_time_days | Real reliability is computed from PO history. |
+| `products` | id, sku (unique), name, category, unit_price, is_active | 200 rows. |
+| `supplier_products` | product_id, supplier_id (PK pair), unit_cost, moq, case_pack, is_primary | 1–2 suppliers per product. |
+| `inventory` | product_id (PK), on_hand, updated_at | Current stock. Separate from `products`: changes constantly and becomes one row per warehouse later. |
+| `stock_adjustments` | id, product_id, previous_qty, counted_qty, delta, reason (`cycle_count` \| `damaged` \| `returned` \| `other`), note, user_id, created_at | Manual stock changes; updates `inventory` in the same transaction. |
+| `sales_daily` | product_id, sale_date, channel (`retail` \| `web`) (unique triple), units | ≈146k rows (365 × 200 × 2). |
+| `purchase_orders` | id, po_number (unique), supplier_id, status (`open` \| `received` \| `cancelled`), ordered_at, expected_at, received_at | History + open orders. |
+| `purchase_order_lines` | po_id, product_id (PK pair), qty | |
+| `settings` | single row: business_date, thresholds, ROI assumptions | Editable by admin. |
+| `alert_actions` | product_id, reason, status (`handled` \| `snoozed`), snoozed_until, user_id, created_at | Hides or postpones an alert. |
+| `store_orders` | id, idempotency_key (unique), created_at, total | Simulated orders. |
+| `store_order_lines` | order_id, product_id, qty, unit_price | |
+| `import_batches` | id, dataset, file_name, file_hash, rows_ok, rows_failed, errors (jsonb), user_id, created_at | Import history. |
+| `audit_log` | id, user_id, action, entity, entity_id, details (jsonb: before/after), created_at | Shown in the Activity log. |
+
+Views: `v_supplier_performance` (on-time rate and actual average lead time from received POs), `v_inbound` (open
+quantity per product, expected date, `is_late`).
+Function: `place_store_order(idempotency_key, lines)`: one transaction that decrements stock only if enough is left
+(`update … where on_hand >= qty`), inserts the order and adds the units to `sales_daily` (channel `web`).
+
+## 5. Business logic (`lib/inventory/`, pure TypeScript, unit-tested)
+Thresholds come from `settings` (defaults in brackets).
+
+| Metric | Rule |
+|---|---|
+| Daily demand | Average of last 28 days × seasonal factor (same weeks last year ÷ annual average). |
+| Demand variability | Std. dev. of daily units, last 28 days. |
+| Days of cover | `on_hand ÷ daily_demand`. |
+| Stock-out date | Day-by-day projection: stock − demand + inbound on expected date; late POs pushed by the supplier's average delay. |
+| Safety stock | `z × σ × √lead_time`, z from service level [95 % → 1.65]. |
+| Reorder quantity | `demand × (lead_time + review period [30 d]) + safety stock − on_hand − inbound`, raised to MOQ, rounded up to case pack. |
+| Excess stock | Cover > excess threshold [120 d] → excess value at cost; carrying cost [25 %/year]. |
+| Supplier choice | Primary if it arrives before the stock-out date; otherwise the fastest that does. Trade-off line: extra cost vs. days of stock-out avoided. |
+| Priority (USD at risk) | Stock-out: margin lost while out of stock. Excess: yearly carrying cost. Late PO: margin lost because of the delay. Sorted by USD. |
+| **Backtest** | Rebuild daily stock for the last 12 months (current stock + sales − receipts, going back). For each past stock-out, find the day the app would have alerted and the margin lost. |
+| **Projection** | Simulate 90 days twice: (a) only current open POs, (b) also the recommended orders placed today. Difference = margin protected and excess avoided. |
+| **ROI** | Section 1 formula, with assumptions from `settings` (planner hours/week, hourly cost, app cost/year). |
+
+## 6. AI agent ("Ask the data")
+- **Tool calling, not RAG**: data is structured, numbers come from `lib/inventory`, and Claude explains them.
+- Read-only tools, inputs validated with zod, no free-form SQL: `get_priority_list`, `find_products`,
+  `get_product_detail`, `list_stockout_risks(horizon_days)`, `list_excess_stock(min_cover_days)`,
+  `get_reorder_recommendation(sku)`, `get_supplier_performance`, `get_analytics_summary`.
+- Page context (current `sku` or screen) is sent with the question.
+- Model per task (e.g. a fast model for simple lookups, a stronger one for analysis); chosen at that step after reading
+  the current docs.
+- System prompt: answer only from tool results, cite the numbers, say when the data does not answer the question.
+
+## 7. Data import
+- Datasets: suppliers, products, supplier_products, inventory, sales, purchase_orders (one row per PO line).
+- Formats: `.xlsx` (Excel) and `.csv` (any spreadsheet, including Google Sheets export). Downloadable template per
+  dataset.
+- The file is parsed in the browser, then sent to the server in chunks of rows; the server validates each row with zod
+  and **upserts** by natural key (sku, supplier code, po_number, sku + date + channel). Re-uploading the same file
+  changes nothing.
+- Result: rows imported, rows rejected with line number and reason; stored in `import_batches`.
+- Sample data: `scripts/generate-sample-data.ts` (seeded random, deterministic) writes the templates' sample files to
+  `sample-data/`. Initial load uses the same import code (`npm run data:load` locally, or the `/ops/tools/import` screen).
+
+## 8. Security and reliability
+| Topic | Decision |
+|---|---|
+| Auth | Supabase Auth; `proxy.ts` redirects without session; every server action / route checks session and role again. |
+| Secrets | Claude key and Supabase secret key only on the server (`lib/supabase/server.ts`). |
+| RLS + GRANTs | RLS on every table. `authenticated` reads ops tables; writes only where the role allows (admin: settings, imports, master data edits; both: alert_actions, stock_adjustments). `anon` has no table access; the store goes through server code. |
+| Input validation | zod on every server action, route and agent tool. |
+| Rate limiting | `/api/ask` per user, login, import and store checkout per IP. |
+| Race conditions | Store orders and stock adjustments change stock in one SQL transaction with a guard; unique constraints for alert actions and imports. |
+| Idempotency | Imports upsert by natural key; store orders carry an idempotency key (double click = one order). |
+| Timeouts | Claude calls with a timeout and a maximum number of tool rounds; within Vercel function limits. |
+| Retries | Only on temporary Claude errors (429, 5xx), with backoff; never on validation errors. |
+| Caching | None in v1 beyond Next defaults; 200 products compute fast and stale numbers are worse than slow ones. |
+| Prompt injection | Imported text (e.g. product names) is treated as data; the agent has no write tools. |
+| Audit | Every write (imports, stock adjustments, edits, alert actions, settings) logged in `audit_log` with before/after. |
+| Tests | Vitest for every calculation; `docs/api-security-tests.sh` with curl (no session, wrong role, anon key, writes). |
+
+## 9. Assumptions and trade-offs
+- One warehouse; simple forecast (moving average × seasonality): good enough to rank, not a forecasting engine.
+- Fixed business date for a reproducible demo.
+- No real payments, no real supplier integration; POs are recommended, not sent.
+- Polling and realtime are not needed: the ops view refreshes on navigation.
+- Sample data is calibrated to the client's size (≈ USD 80M/year, 200 products, 15 suppliers) so the ROI is at scale.
+
+## 10. Build plan (one commit per step)
+1. Setup ✅ (Next.js 16, Tailwind, ESLint, Vitest).
+2. Sample-data generator + templates (tests on data shape: Pareto, seasonality, late POs, no negative stock).
+3. Database: migrations, RLS by role, GRANTs, `place_store_order`, stock adjustment function; `docs/database.md`.
+4. Auth and roles: login, `proxy.ts`, server checks, test users (ops_lead, admin).
+5. Business logic + unit tests (section 5).
+6. Design system: tokens for both areas (Store and Ops), Button, Card, Badge, Table, Empty state, Skeleton, Toast;
+   mobile check.
+7. Import + initial data load.
+8. Today, products list and product detail (recommendation, stock adjustment, admin edit), alert actions.
+9. Ask the data.
+10. Analytics: backtest, projection, ROI.
+11. Tools hub: suppliers, settings, activity log.
+12. Store: catalog, product page, simulated checkout.
+13. Validation: security tests, `/code-review`, mobile pass, check against requirements.
+14. Deploy (Vercel connected from the start; final env check) and README.
