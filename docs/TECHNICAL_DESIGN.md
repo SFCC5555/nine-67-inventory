@@ -92,18 +92,21 @@ Thresholds come from `settings` (defaults in brackets).
 
 | Metric | Rule |
 |---|---|
-| Daily demand | Average of last 28 days × seasonal factor (same weeks last year ÷ annual average). |
-| Demand variability | Std. dev. of daily units, last 28 days. |
-| Days of cover | `on_hand ÷ daily_demand`. |
-| Stock-out date | Day-by-day projection: stock − demand + inbound on expected date; late POs pushed by the supplier's average delay. |
-| Safety stock | `z × σ × √lead_time`, z from service level [95 % → 1.65]. |
-| Reorder quantity | `demand × (lead_time + review period [30 d]) + safety stock − on_hand − inbound`, raised to MOQ, rounded up to case pack. |
-| Excess stock | Cover > excess threshold [120 d] → excess value at cost; carrying cost [25 %/year]. |
-| Supplier choice | Primary if it arrives before the stock-out date; otherwise the fastest that does. Trade-off line: extra cost vs. days of stock-out avoided. A product has at most one primary (enforced in the DB), not exactly one: with no primary, the same rule runs over its other suppliers and the card says so; with no supplier at all, the quantity is still computed (no MOQ/case pack) and the card asks to add one. |
-| Priority (USD at risk) | Stock-out: margin lost while out of stock. Excess: yearly carrying cost. Late PO: margin lost because of the delay. Sorted by USD. |
-| **Backtest** | Rebuild daily stock for the last 12 months (current stock + sales − receipts, going back). For each past stock-out, find the day the app would have alerted and the margin lost. |
-| **Projection** | Simulate 90 days twice: (a) only current open POs, (b) also the recommended orders placed today. Difference = margin protected and excess avoided. |
-| **ROI** | Section 1 formula, with assumptions from `settings` (planner hours/week, hourly cost, app cost/year). |
+| Stock history | Daily stock isn't stored: rebuilt backwards from today (yesterday = today + sales − receipts). Days that ended at zero are "censored": sales there understate demand. |
+| Seasonality | Per category (all its products together), one year of sales smoothed over 28 days ÷ yearly average. Category, not product: one product's year is mostly noise. |
+| Daily demand | Level = average of sales ÷ season over the last 56 days, in-stock days only (120 days if none); forecast = level × season of each future day. Validated against the sample's hidden demand: ~8% error vs ~15–27% for the spreadsheet's 4-week average. |
+| Demand variability | Std. dev. of seasonless weekly units, last 8 weeks without stock-outs (weekly because retailers order once a week); Poisson if fewer than 3 clean weeks. |
+| Days of cover | Days today's stock lasts against the seasonal forecast (no inbound). |
+| Stock-out date | Day-by-day projection: receipts first, then sales. Open POs arrive on their expected date; overdue ones are pushed by the supplier's average delay (7 days if never late), never before tomorrow. |
+| Lead time | Supplier's real average (order → receipt) once it has 3+ received orders; otherwise the quoted one. |
+| Safety stock | `z × weekly σ × √(lead_time / 7)`, z from service level [95 % → 1.645]. |
+| Reorder quantity | `forecast over (lead_time + review period [30 d]) + safety stock − on_hand − inbound in that window`, raised to MOQ, rounded up to case pack. |
+| When to order | Order-by date = first day stock (with open POs) runs out or dips below safety stock − lead time. Status: order now / order by date / on order (open POs already cover it) / no need. |
+| Supplier choice | Primary if it arrives before the stock-out date; otherwise the cheapest that does; if none does, the fastest. Trade-off vs. the primary: extra cost, days sooner, units and margin saved. A product has at most one primary (enforced in the DB), not exactly one: with no primary, the same rule runs over its other suppliers and the card says so; with no supplier at all, the quantity is still computed (30-day lead time assumed, no MOQ/case pack) and the card asks to add one. |
+| Priority (USD at risk) | Stock-out: margin lost if nothing changes, until a new order could arrive + review period. Excess: stock on hand beyond 120 days [threshold] of demand, at cost (cash tied up); USD = 25 %/year carrying cost [setting]; units on order shown apart. Late PO: margin lost while waiting (inside the stock-out figure, so not added to totals). Sorted by USD. |
+| **Backtest** | Last 12 months: each real stock-out, its estimated lost margin, and the first day of the unbroken run of days on which the app (with what was known then, including POs open at the time) predicted it. Preventable = warned at least the fastest supplier's lead time ahead. |
+| **Projection** | Next 90 days, same demand, two policies: the client's spreadsheet process (weekly review, 4-week average, quoted lead times, primary only) vs. following the app each day. Orders arrive after the real lead time in both. Difference = margin protected and average stock value reduced. Checked on the sample's hidden demand, not only on our forecast. |
+| **ROI** | Section 1 formula, with assumptions from `settings`. Headline (conservative): margin protected and carrying cost avoided from the 90-day projection, annualized. Upside: the backtest's preventable margin (if every early warning had been acted on). |
 
 ## 6. AI agent ("Ask the data")
 - **Tool calling, not RAG**: data is structured, numbers come from `lib/inventory`, and Claude explains them.
@@ -150,6 +153,10 @@ Thresholds come from `settings` (defaults in brackets).
 ## 9. Assumptions and trade-offs
 - One warehouse; simple forecast (moving average × seasonality): good enough to rank, not a forecasting engine.
 - Fixed business date for a reproducible demo.
+- Time zones: business days (sales, POs, business date) are calendar days stored as `date` and computed as
+  `YYYY-MM-DD` strings in UTC, so they read the same everywhere. Moments (audit log, store orders, adjustments) are
+  `timestamptz` (stored in UTC) and shown in each viewer's own time zone by a small client component, because the
+  server (Vercel) runs in UTC. Unit tests run in UTC-5 to catch off-by-one-day bugs.
 - No real payments, no real supplier integration; POs are recommended, not sent.
 - Polling and realtime are not needed: the ops view refreshes on navigation.
 - Sample data is calibrated to the client's size (≈ USD 80M/year, 200 products, 15 suppliers) so the ROI is at scale.
@@ -190,3 +197,7 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-16 | `adjust_stock` as SECURITY DEFINER (advisor warning accepted) | Ops users change stock only through it; the alternative is a direct update grant on `inventory` |
 | 2026-12-16 | Database tests on in-memory Postgres (PGlite) with the real migrations | Security rules are tested on every `npm test`; true concurrency is tested against the real project later |
 | 2026-12-16 | Invite-only accounts: public sign-up off, staff created with `npm run user:create` | Internal business data; the brief asks for a simple sign-in, and self sign-up would need a role-approval flow |
+| 2026-12-16 | Demand: category seasonality, 56-day seasonless level on in-stock days | The original "28-day average × seasonal factor" counted the season twice and treated stock-out days as low demand |
+| 2026-12-16 | Alternative supplier: cheapest that arrives in time (not fastest) | Paying more for speed only helps if the cheaper one would be late |
+| 2026-12-16 | Excess measured on stock on hand only | Open POs aren't paid yet and can be reduced; counting them flagged 88 of 200 products |
+| 2026-12-16 | Projection compares the app with the spreadsheet process, not with "do nothing"; ROI headline is the conservative figure | Comparing with doing nothing inflates the benefit; the client already buys with a spreadsheet |
