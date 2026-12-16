@@ -43,19 +43,31 @@ Mobile-first. Two areas with clearly different visual identity, so it is always 
 | `/` | all | Redirects to `/ops` (to `/login` without a session). |
 | `/shop` | public | Demo store catalog: price and availability band (In stock / Low / Out). |
 | `/shop/[sku]` | public | Store product page; "Place demo order" (simulated, no payment data asked). Each order lowers stock and shows up in Ops. |
-| `/login` | all | Email + password (invite-only, no sign-up); link to the demo store. |
+| `/login` | all | Email + password (invite-only, no sign-up). |
 | `/ops` **Today** | ops_lead, admin | KPI strip (USD at risk, stock-outs in next 30 days, cash in excess stock, late POs). "New since yesterday" badge. Priority list ranked by USD at risk, one-line reason, filter by reason (stock-out / excess / late supplier), actions: open, mark handled, snooze 7 days. |
 | `/ops/products` | ops_lead, admin | All products: search, filter by category/status, sort by cover or USD at risk. |
 | `/ops/products/[sku]` | ops_lead, admin | Days of cover, stock-out date, sales chart (12 months) + stock projection (90 days), inbound POs, **recommendation card** (quantity, supplier, arrival date, cost), **supplier comparison** (unit cost, effective lead time, on-time rate, MOQ, trade-off line), **Adjust stock** (counted quantity + required reason), and for admin **Edit** (price, active, primary supplier). No LLM on this page: every number comes from code. |
-| `/ops/analytics` | ops_lead, admin | Backtest (last 12 months), projection (next 90 days: no action vs. following recommendations), ROI with editable assumptions (admin edits, ops_lead reads). |
-| `/ops/tools` | ops_lead, admin | Hub for secondary screens (keeps the main menu short): Import data, Suppliers, Settings, Activity log, Store, and a few "Planned" cards for upcoming features (e.g. user management). |
-| `/ops/tools/import` | admin | Import CSV/XLSX per dataset, template download, row-level validation report, import history. |
-| `/ops/tools/suppliers` | ops_lead (read), admin (edit) | Suppliers with performance; admin edits quoted lead time and per-product cost, MOQ, case pack. |
-| `/ops/tools/settings` | admin | Thresholds (section 5) and ROI assumptions. |
+| `/ops/suppliers` | ops_lead (read), admin (edit) | Supplier watch: on-time rate and real vs. quoted lead time, late POs; admin edits quoted lead time and per-product cost, MOQ, case pack. |
+| `/ops/analytics` | ops_lead, admin | Separate cards: ROI calculator (live assumptions; admin saves defaults), backtest (last 12 months), projection (next 90 days vs. the spreadsheet process), charts. |
+| `/ops/tools` | ops_lead, admin | Hub for secondary screens: Data sources, Settings, Design system, Activity log, and "Planned" cards (e.g. user management). |
+| `/ops/tools/data-sources` | admin | Import CSV/XLSX per dataset, template download, row-level validation report, import history. |
+| `/ops/tools/settings` | admin | Thresholds (section 5) and service level. |
+| `/ops/tools/design` | ops_lead, admin | Design system reference: tokens and every component, rendered with the app's code. |
 | `/ops/tools/activity` | ops_lead, admin | Activity log: who did what and when (imports, stock adjustments, edits, alert actions, settings). |
 | Ask panel | ops_lead, admin | On every ops screen (drawer on desktop, full screen on phone). Knows the current page, so "how many days of cover does this product have?" works on a product page. Shows the answer and a collapsible "data used". |
 
-Main ops menu: **Today · Products · Analytics · Tools**, plus the **Ask** button.
+Main ops menu: **Today · Products · Suppliers · Analytics · Tools** (sidebar on desktop, 5-tab bar on phones), plus
+the floating **Ask** button. Today also summarizes the yearly value, the most urgent products and late suppliers, each
+linking to its section.
+
+**Design system (step 6).** Brand: the client company is "9"; its store is **9-shop** and this app is **9-inventory**
+(logos in `assets/brand/`, components in `components/brand/logos.tsx`). Light mode only. Neutral backgrounds; black
+(`ink`) for main actions and "where you are" (active nav); steel blue `#2F5D8A` for interaction (hover borders, focus,
+links) and for blue elements, which always carry white text (never black on blue: 2.3:1). Steel header bands only on
+1–2 business-story cards per screen and on table headers; daily work lists stay white so alert colors lead. Alert
+colors: stock-out red, excess amber, late supplier violet, healthy green, always with text, never color alone. Type:
+Bowlby One for logo and page titles, Inter for everything else (tabular numbers), IBM Plex Mono for small labels.
+Every text color passes 4.5:1. Components live in `components/ui/` and are shown at `/ops/tools/design`.
 
 **Manual edits** are recorded, never silent: stock changes go through `stock_adjustments` (the user enters the counted
 quantity; the system stores the difference, reason and user) and every edit is written to `audit_log`.
@@ -131,7 +143,7 @@ Thresholds come from `settings` (defaults in brackets).
   dataset to `sample-data/`. It simulates the client's current spreadsheet process day by day (weekly review, 4-week
   average, quoted lead times trusted, primary supplier only), so stock-outs, excess and late POs emerge from the
   process; the few planted demo scenarios live in `scenarios.ts`. Calibrated to USD 80M of sales and ~5 inventory turns.
-  Initial load uses the same import code (`npm run data:load` locally, or the `/ops/tools/import` screen).
+  Initial load uses the same import code (`npm run data:load` locally, or the `/ops/tools/data-sources` screen).
 
 ## 8. Security and reliability
 | Topic | Decision |
@@ -167,13 +179,13 @@ Thresholds come from `settings` (defaults in brackets).
 3. Database: migrations, RLS by role, GRANTs, `place_store_order`, stock adjustment function; `docs/database.md`.
 4. Auth and roles: login, `proxy.ts`, server checks, test users (ops_lead, admin).
 5. Business logic + unit tests (section 5).
-6. Design system: tokens for both areas (Store and Ops), Button, Card, Badge, Table, Empty state, Skeleton, Toast;
-   mobile check.
+6. Design system ✅: tokens, brand marks, Button, Card/BrandCard, Badge, KPI, Table, Field, Empty state, Skeleton,
+   Spinner, Toast, agent panel look, navigation shell; reference page at `/ops/tools/design`; mobile check.
 7. Import + initial data load.
 8. Today, products list and product detail (recommendation, stock adjustment, admin edit), alert actions.
 9. Ask the data.
 10. Analytics: backtest, projection, ROI.
-11. Tools hub: suppliers, settings, activity log.
+11. Suppliers screen and Tools hub: data sources, settings, activity log.
 12. Store: catalog, product page, simulated checkout.
 13. Validation: security tests, `/code-review`, mobile pass, check against requirements.
 14. Deploy (Vercel connected from the start; final env check) and README.
@@ -197,6 +209,9 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-16 | `adjust_stock` as SECURITY DEFINER (advisor warning accepted) | Ops users change stock only through it; the alternative is a direct update grant on `inventory` |
 | 2026-12-16 | Database tests on in-memory Postgres (PGlite) with the real migrations | Security rules are tested on every `npm test`; true concurrency is tested against the real project later |
 | 2026-12-16 | Invite-only accounts: public sign-up off, staff created with `npm run user:create` | Internal business data; the brief asks for a simple sign-in, and self sign-up would need a role-approval flow |
+| 2026-12-16 | Menu: Today · Products · Suppliers · Analytics · Tools (supersedes "Today · Products · Analytics · Tools") | Suppliers and Analytics are daily/business views, not tools; mirrors the client-facing prototypes (Overview, Today, domain section, ROI); 5 tabs still fit a phone |
+| 2026-12-16 | Branding "9": 9-shop (flat bag) and 9-inventory (isometric box); black main buttons, steel blue for interaction | Sober ops look that isn't the default "AI teal/indigo"; the 3D box tells the story "we added a dimension to their store" |
+| 2026-12-16 | No blue backgrounds; blue elements always with white text | Black on steel blue is 2.3:1, below the 4.5:1 minimum |
 | 2026-12-16 | Demand: category seasonality, 56-day seasonless level on in-stock days | The original "28-day average × seasonal factor" counted the season twice and treated stock-out days as low demand |
 | 2026-12-16 | Alternative supplier: cheapest that arrives in time (not fastest) | Paying more for speed only helps if the cheaper one would be late |
 | 2026-12-16 | Excess measured on stock on hand only | Open POs aren't paid yet and can be reduced; counting them flagged 88 of 200 products |
