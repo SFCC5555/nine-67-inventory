@@ -115,14 +115,17 @@ Thresholds come from `settings` (defaults in brackets).
 
 ## 7. Data import
 - Datasets: suppliers, products, supplier_products, inventory, sales, purchase_orders (one row per PO line).
-- Formats: `.xlsx` (Excel) and `.csv` (any spreadsheet, including Google Sheets export). Downloadable template per
-  dataset.
+- Formats: `.xlsx` (Excel) and `.csv` (any spreadsheet, including Google Sheets export; UTF-8, a leading BOM is
+  ignored). Downloadable template per dataset.
 - The file is parsed in the browser, then sent to the server in chunks of rows; the server validates each row with zod
   and **upserts** by natural key (sku, supplier code, po_number, sku + date + channel). Re-uploading the same file
   changes nothing.
 - Result: rows imported, rows rejected with line number and reason; stored in `import_batches`.
-- Sample data: `scripts/generate-sample-data.ts` (seeded random, deterministic) writes the templates' sample files to
-  `sample-data/`. Initial load uses the same import code (`npm run data:load` locally, or the `/ops/tools/import` screen).
+- Sample data: `scripts/sample-data/` (seeded random, deterministic; `npm run data:generate`) writes one CSV per
+  dataset to `sample-data/`. It simulates the client's current spreadsheet process day by day (weekly review, 4-week
+  average, quoted lead times trusted, primary supplier only), so stock-outs, excess and late POs emerge from the
+  process; the few planted demo scenarios live in `scenarios.ts`. Calibrated to USD 80M of sales and ~5 inventory turns.
+  Initial load uses the same import code (`npm run data:load` locally, or the `/ops/tools/import` screen).
 
 ## 8. Security and reliability
 | Topic | Decision |
@@ -164,3 +167,17 @@ Thresholds come from `settings` (defaults in brackets).
 12. Store: catalog, product page, simulated checkout.
 13. Validation: security tests, `/code-review`, mobile pass, check against requirements.
 14. Deploy (Vercel connected from the start; final env check) and README.
+
+## 11. Decision log
+One line per decision that changed the design or deviated from it.
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-15 | Two roles (`ops_lead`, `admin`) plus a public store; no supplier or retailer portals | Covers the brief and shows role-based security without multiplying screens; portals are next steps |
+| 2026-12-15 | Tool calling, not RAG, for "Ask the data" | Data is structured; numbers must come from tested code, not from the model |
+| 2026-12-15 | ROI from a backtest and a projection, not a staged before/after | A staged "after" would be invented; replaying the history with the app's rules is measurable |
+| 2026-12-15 | Stock changes through `stock_adjustments`, never overwritten | Traceability, reversible mistakes, and a history that still balances |
+| 2026-12-15 | Store at `/`, ops under `/ops` | Reviewer gets the login link; one `proxy.ts` rule protects every ops route |
+| 2026-12-15 | History simulates the client's spreadsheet process instead of scripting outcomes | Stock-outs and excess emerge from the process, so the data is credible |
+| 2026-12-15 | Calibrate on sold revenue (3 passes); accept ~6 % lost demand | The brief's USD 80M is revenue, not demand; each pass reshuffles the random path |
+| 2026-12-15 | CSV with UTF-8 BOM; `.xlsx` workbook in step 7 | Excel with Spanish regional settings misreads plain CSV |

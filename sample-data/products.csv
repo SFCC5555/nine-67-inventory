@@ -1,0 +1,201 @@
+﻿sku,name,category,unit_price,is_active
+HK-001,"Linen Tea Towel, Large",Home & Kitchen,48.99,true
+HK-002,"Pour-Over Coffee Set, Set of 2",Home & Kitchen,20.49,true
+HK-003,"Stoneware Bowl, Charcoal",Home & Kitchen,41.99,true
+HK-004,"Ceramic Mug, Set of 4",Home & Kitchen,58.49,true
+HK-005,"Ceramic Mug, Sage",Home & Kitchen,38.99,true
+HK-006,"Stoneware Bowl, Sage",Home & Kitchen,40.99,true
+HK-007,"Glass Storage Jar, Large",Home & Kitchen,55.49,true
+HK-008,"Bamboo Cutting Board, Sage",Home & Kitchen,47.99,true
+HK-009,"Utensil Crock, Set of 4",Home & Kitchen,18.99,true
+HK-010,"Glass Storage Jar, Set of 2",Home & Kitchen,16.49,true
+HK-011,"Pour-Over Coffee Set, Sage",Home & Kitchen,39.99,true
+HK-012,"Linen Tea Towel, Set of 2",Home & Kitchen,17.99,true
+HK-013,"Bamboo Cutting Board, Charcoal",Home & Kitchen,27.49,true
+HK-014,"Cast Iron Skillet, Set of 4",Home & Kitchen,38.99,true
+HK-015,"Utensil Crock, Large",Home & Kitchen,21.49,true
+HK-016,"Linen Tea Towel, Set of 4",Home & Kitchen,32.49,true
+HK-017,"Cast Iron Skillet, Set of 2",Home & Kitchen,52.99,true
+HK-018,"Cast Iron Skillet, Charcoal",Home & Kitchen,27.49,true
+HK-019,"Ceramic Mug, Set of 2",Home & Kitchen,37.49,true
+HK-020,"Stoneware Bowl, Set of 2",Home & Kitchen,12.99,true
+HK-021,"Bamboo Cutting Board, Large",Home & Kitchen,54.99,true
+HK-022,"Glass Storage Jar, Set of 4",Home & Kitchen,27.99,true
+HK-023,"Herb Keeper, Small",Home & Kitchen,37.99,true
+HK-024,"Pour-Over Coffee Set, Large",Home & Kitchen,54.99,true
+HK-025,"Glass Storage Jar, Small",Home & Kitchen,22.99,true
+HK-026,"Herb Keeper, Set of 4",Home & Kitchen,30.49,true
+HK-027,"Glass Storage Jar, Sage",Home & Kitchen,30.49,true
+HK-028,"Cast Iron Skillet, Sage",Home & Kitchen,16.49,true
+HK-029,"Bamboo Cutting Board, Small",Home & Kitchen,14.49,true
+HK-030,"Cotton Placemat, Set of 4",Home & Kitchen,35.49,true
+HK-031,"Utensil Crock, Set of 2",Home & Kitchen,19.99,true
+HK-032,"Cotton Placemat, Sage",Home & Kitchen,36.49,true
+HK-033,"Linen Tea Towel, Small",Home & Kitchen,42.99,true
+HK-034,"Cotton Placemat, Set of 2",Home & Kitchen,54.49,true
+HK-035,"Utensil Crock, Charcoal",Home & Kitchen,46.99,true
+HK-036,"Bamboo Cutting Board, Set of 4",Home & Kitchen,34.99,true
+HK-037,"Ceramic Mug, Charcoal",Home & Kitchen,27.99,true
+HK-038,"Pour-Over Coffee Set, Small",Home & Kitchen,22.99,true
+HK-039,"Bamboo Cutting Board, Set of 2",Home & Kitchen,47.49,true
+HK-040,"Stoneware Bowl, Small",Home & Kitchen,48.49,true
+HK-041,"Herb Keeper, Charcoal",Home & Kitchen,54.99,true
+HK-042,"Ceramic Mug, Small",Home & Kitchen,54.99,true
+HK-043,"Herb Keeper, Set of 2",Home & Kitchen,12.49,true
+HK-044,"Cast Iron Skillet, Large",Home & Kitchen,50.49,true
+HK-045,"Cotton Placemat, Large",Home & Kitchen,57.99,true
+HK-046,"Herb Keeper, Large",Home & Kitchen,28.99,true
+HK-047,"Linen Tea Towel, Sage",Home & Kitchen,40.49,true
+HK-048,"Cotton Placemat, Charcoal",Home & Kitchen,21.49,true
+HK-049,"Ceramic Mug, Large",Home & Kitchen,50.99,true
+HK-050,"Utensil Crock, Small",Home & Kitchen,45.49,true
+PC-001,"Shea Body Lotion, Travel Size",Personal Care,20.99,true
+PC-002,"Lip Balm, Travel Size",Personal Care,9.99,true
+PC-003,"Lip Balm, Unscented",Personal Care,18.49,true
+PC-004,"Dry Shampoo, Citrus",Personal Care,25.99,true
+PC-005,"Shower Steamers, Unscented",Personal Care,24.49,true
+PC-006,"Charcoal Face Wash, Unscented",Personal Care,33.99,true
+PC-007,"Shower Steamers, Family Size",Personal Care,9.99,true
+PC-008,"Lip Balm, Family Size",Personal Care,29.99,true
+PC-009,"Hand Cream, Lavender",Personal Care,23.99,true
+PC-010,"Beard Oil, Lavender",Personal Care,23.49,true
+PC-011,"Dry Shampoo, Travel Size",Personal Care,12.49,true
+PC-012,"Beard Oil, Unscented",Personal Care,33.99,true
+PC-013,"Lip Balm, Citrus",Personal Care,30.49,true
+PC-014,"Hand Cream, Citrus",Personal Care,20.99,true
+PC-015,"Charcoal Face Wash, Travel Size",Personal Care,10.99,true
+PC-016,"Dry Shampoo, Lavender",Personal Care,8.49,true
+PC-017,"Lip Balm, Lavender",Personal Care,12.99,true
+PC-018,"Bamboo Toothbrush, Travel Size",Personal Care,17.99,true
+PC-019,"Shower Steamers, Citrus",Personal Care,33.49,true
+PC-020,"Dry Shampoo, Family Size",Personal Care,21.99,true
+PC-021,"Hand Cream, Travel Size",Personal Care,26.99,true
+PC-022,"Beard Oil, Travel Size",Personal Care,10.49,true
+PC-023,"Shea Body Lotion, Family Size",Personal Care,26.49,true
+PC-024,"Bamboo Toothbrush, Lavender",Personal Care,12.99,true
+PC-025,"Charcoal Face Wash, Lavender",Personal Care,32.99,true
+PC-026,"Charcoal Face Wash, Family Size",Personal Care,17.49,true
+PC-027,"Bamboo Toothbrush, Citrus",Personal Care,23.49,true
+PC-028,"Shea Body Lotion, Citrus",Personal Care,17.99,true
+PC-029,"Bath Salts, Unscented",Personal Care,23.99,true
+PC-030,"Shea Body Lotion, Lavender",Personal Care,30.99,true
+PC-031,"Bath Salts, Family Size",Personal Care,12.99,true
+PC-032,"Shea Body Lotion, Unscented",Personal Care,34.49,true
+PC-033,"Dry Shampoo, Unscented",Personal Care,10.49,true
+PC-034,"Bath Salts, Lavender",Personal Care,20.49,true
+PC-035,"Bamboo Toothbrush, Unscented",Personal Care,11.49,true
+PC-036,"Bamboo Toothbrush, Family Size",Personal Care,21.99,true
+PC-037,"Bath Salts, Citrus",Personal Care,27.99,true
+PC-038,"Charcoal Face Wash, Citrus",Personal Care,9.99,true
+PC-039,"Beard Oil, Citrus",Personal Care,12.49,true
+PC-040,"Beard Oil, Family Size",Personal Care,33.49,true
+PC-041,"Hand Cream, Family Size",Personal Care,13.49,true
+PC-042,"Shower Steamers, Lavender",Personal Care,26.49,true
+PC-043,"Bath Salts, Travel Size",Personal Care,32.49,true
+PC-044,"Shower Steamers, Travel Size",Personal Care,11.49,true
+PC-045,"Hand Cream, Unscented",Personal Care,11.49,true
+OG-001,"Hose Nozzle, 2-Pack",Outdoor & Garden,114.49,true
+OG-002,"Insulated Water Bottle, Green",Outdoor & Garden,52.99,true
+OG-003,"Insulated Water Bottle, Large",Outdoor & Garden,80.49,true
+OG-004,"Insulated Water Bottle, Sand",Outdoor & Garden,49.49,true
+OG-005,"Bird Feeder, Large",Outdoor & Garden,18.99,true
+OG-006,"Bird Feeder, Small",Outdoor & Garden,20.49,true
+OG-007,"Insulated Water Bottle, Small",Outdoor & Garden,90.99,true
+OG-008,"Solar Path Light, Small",Outdoor & Garden,66.49,true
+OG-009,"Picnic Blanket, Green",Outdoor & Garden,61.99,true
+OG-010,"Raised Garden Bed, Large",Outdoor & Garden,35.99,true
+OG-011,"Hose Nozzle, Sand",Outdoor & Garden,76.99,true
+OG-012,"Hose Nozzle, Large",Outdoor & Garden,25.99,true
+OG-013,"Planter Box, Large",Outdoor & Garden,64.49,true
+OG-014,"Folding Camp Chair, Sand",Outdoor & Garden,59.49,true
+OG-015,"Hose Nozzle, Green",Outdoor & Garden,36.49,true
+OG-016,"Bird Feeder, Sand",Outdoor & Garden,117.49,true
+OG-017,"Raised Garden Bed, 2-Pack",Outdoor & Garden,38.49,true
+OG-018,"Bird Feeder, Green",Outdoor & Garden,24.49,true
+OG-019,"Solar Path Light, Large",Outdoor & Garden,86.99,true
+OG-020,"Folding Camp Chair, Green",Outdoor & Garden,51.99,true
+OG-021,"Picnic Blanket, Small",Outdoor & Garden,25.49,true
+OG-022,"Solar Path Light, Green",Outdoor & Garden,85.99,true
+OG-023,"Planter Box, Small",Outdoor & Garden,90.99,true
+OG-024,"Raised Garden Bed, Small",Outdoor & Garden,63.99,true
+OG-025,"Planter Box, Sand",Outdoor & Garden,37.99,true
+OG-026,"Folding Camp Chair, 2-Pack",Outdoor & Garden,97.49,true
+OG-027,"Planter Box, Green",Outdoor & Garden,119.99,true
+OG-028,"Picnic Blanket, Large",Outdoor & Garden,48.99,true
+OG-029,"Hose Nozzle, Small",Outdoor & Garden,90.99,true
+OG-030,"Bird Feeder, 2-Pack",Outdoor & Garden,78.49,true
+OG-031,"Folding Camp Chair, Large",Outdoor & Garden,49.99,true
+OG-032,"Solar Path Light, Sand",Outdoor & Garden,30.99,true
+OG-033,"Raised Garden Bed, Sand",Outdoor & Garden,54.49,true
+OG-034,"Folding Camp Chair, Small",Outdoor & Garden,71.49,true
+OG-035,"Picnic Blanket, 2-Pack",Outdoor & Garden,71.49,true
+OG-036,"Picnic Blanket, Sand",Outdoor & Garden,95.49,true
+OG-037,"Solar Path Light, 2-Pack",Outdoor & Garden,17.49,true
+OG-038,"Planter Box, 2-Pack",Outdoor & Garden,108.49,true
+OG-039,"Raised Garden Bed, Green",Outdoor & Garden,89.49,true
+OG-040,"Insulated Water Bottle, 2-Pack",Outdoor & Garden,42.99,true
+GS-001,"Wool Throw, Gold",Gifts & Seasonal,15.99,true
+GS-002,"Holiday Ornament Set, Classic",Gifts & Seasonal,17.49,true
+GS-003,"Wool Throw, Red",Gifts & Seasonal,68.99,true
+GS-004,"Wool Throw, Classic",Gifts & Seasonal,72.49,true
+GS-005,"Advent Calendar, Mini",Gifts & Seasonal,30.99,true
+GS-006,"Advent Calendar, Deluxe",Gifts & Seasonal,42.99,true
+GS-007,"Photo Frame, Red",Gifts & Seasonal,42.99,true
+GS-008,"Wool Throw, Mini",Gifts & Seasonal,40.99,true
+GS-009,"Gift Box, Classic",Gifts & Seasonal,53.99,true
+GS-010,"Gift Box, Gold",Gifts & Seasonal,58.99,true
+GS-011,"Gift Box, Mini",Gifts & Seasonal,37.49,true
+GS-012,"Wool Throw, Deluxe",Gifts & Seasonal,20.49,true
+GS-013,"Advent Calendar, Gold",Gifts & Seasonal,39.99,true
+GS-014,"Photo Frame, Gold",Gifts & Seasonal,39.49,true
+GS-015,"Holiday Ornament Set, Gold",Gifts & Seasonal,46.99,true
+GS-016,"Photo Frame, Classic",Gifts & Seasonal,51.49,true
+GS-017,"Holiday Ornament Set, Deluxe",Gifts & Seasonal,61.49,true
+GS-018,"Soy Candle, Gold",Gifts & Seasonal,76.99,true
+GS-019,"Photo Frame, Deluxe",Gifts & Seasonal,61.99,true
+GS-020,"Gift Box, Red",Gifts & Seasonal,55.99,true
+GS-021,"Holiday Ornament Set, Red",Gifts & Seasonal,39.99,true
+GS-022,"Soy Candle, Mini",Gifts & Seasonal,78.99,true
+GS-023,"Advent Calendar, Red",Gifts & Seasonal,76.99,true
+GS-024,"Photo Frame, Mini",Gifts & Seasonal,78.99,true
+GS-025,"Holiday Ornament Set, Mini",Gifts & Seasonal,64.49,true
+GS-026,"Soy Candle, Classic",Gifts & Seasonal,21.49,true
+GS-027,"Soy Candle, Deluxe",Gifts & Seasonal,59.99,true
+GS-028,"Gift Box, Deluxe",Gifts & Seasonal,28.49,true
+GS-029,"Advent Calendar, Classic",Gifts & Seasonal,10.99,true
+GS-030,"Soy Candle, Red",Gifts & Seasonal,27.99,true
+PT-001,"Pet Bed, Small",Pet,40.99,true
+PT-002,"Cat Scratcher, Small",Pet,43.49,true
+PT-003,"Leash, Large",Pet,9.99,true
+PT-004,"Leash, Small",Pet,49.99,true
+PT-005,"Slow Feeder Bowl, Medium",Pet,26.49,true
+PT-006,"Pet Bed, Grey",Pet,31.49,true
+PT-007,"Slow Feeder Bowl, Blue",Pet,39.99,true
+PT-008,"Training Treats, Blue",Pet,26.49,true
+PT-009,"Cat Scratcher, Medium",Pet,46.49,true
+PT-010,"Grooming Brush, Large",Pet,25.49,true
+PT-011,"Pet Bed, Large",Pet,17.99,true
+PT-012,"Training Treats, Small",Pet,18.99,true
+PT-013,"Chew Toy, Grey",Pet,45.99,true
+PT-014,"Chew Toy, Large",Pet,16.49,true
+PT-015,"Slow Feeder Bowl, Small",Pet,31.99,true
+PT-016,"Training Treats, Medium",Pet,8.49,true
+PT-017,"Training Treats, Large",Pet,39.99,true
+PT-018,"Chew Toy, Small",Pet,24.49,true
+PT-019,"Grooming Brush, Medium",Pet,25.49,true
+PT-020,"Training Treats, Grey",Pet,42.49,true
+PT-021,"Cat Scratcher, Grey",Pet,21.49,true
+PT-022,"Slow Feeder Bowl, Grey",Pet,26.99,true
+PT-023,"Leash, Blue",Pet,42.49,true
+PT-024,"Leash, Grey",Pet,10.49,true
+PT-025,"Pet Bed, Blue",Pet,47.99,true
+PT-026,"Leash, Medium",Pet,14.49,true
+PT-027,"Grooming Brush, Small",Pet,33.99,true
+PT-028,"Slow Feeder Bowl, Large",Pet,15.99,true
+PT-029,"Grooming Brush, Grey",Pet,24.49,true
+PT-030,"Cat Scratcher, Blue",Pet,19.49,true
+PT-031,"Cat Scratcher, Large",Pet,10.49,true
+PT-032,"Pet Bed, Medium",Pet,9.99,true
+PT-033,"Chew Toy, Medium",Pet,20.99,true
+PT-034,"Chew Toy, Blue",Pet,46.49,true
+PT-035,"Grooming Brush, Blue",Pet,9.99,true

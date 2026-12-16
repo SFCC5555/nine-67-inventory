@@ -1,11 +1,11 @@
 import { defineConfig } from "vitest/config";
-import tsconfigPaths from "vite-tsconfig-paths";
 
-// Unit tests for pure business logic (lib/**), so a Node environment is enough.
+// Unit tests for pure logic (lib/**, scripts/**), so a Node environment is enough.
 export default defineConfig({
-  plugins: [tsconfigPaths()],
+  // Resolve the "@/*" alias from tsconfig.json (built into Vite, no plugin needed).
+  resolve: { tsconfigPaths: true },
   test: {
     environment: "node",
-    include: ["lib/**/*.test.ts"],
+    include: ["lib/**/*.test.ts", "scripts/**/*.test.ts"],
   },
 });
