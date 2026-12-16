@@ -97,7 +97,7 @@ Thresholds come from `settings` (defaults in brackets).
 | Safety stock | `z × σ × √lead_time`, z from service level [95 % → 1.65]. |
 | Reorder quantity | `demand × (lead_time + review period [30 d]) + safety stock − on_hand − inbound`, raised to MOQ, rounded up to case pack. |
 | Excess stock | Cover > excess threshold [120 d] → excess value at cost; carrying cost [25 %/year]. |
-| Supplier choice | Primary if it arrives before the stock-out date; otherwise the fastest that does. Trade-off line: extra cost vs. days of stock-out avoided. |
+| Supplier choice | Primary if it arrives before the stock-out date; otherwise the fastest that does. Trade-off line: extra cost vs. days of stock-out avoided. A product has at most one primary (enforced in the DB), not exactly one: with no primary, the same rule runs over its other suppliers and the card says so; with no supplier at all, the quantity is still computed (no MOQ/case pack) and the card asks to add one. |
 | Priority (USD at risk) | Stock-out: margin lost while out of stock. Excess: yearly carrying cost. Late PO: margin lost because of the delay. Sorted by USD. |
 | **Backtest** | Rebuild daily stock for the last 12 months (current stock + sales − receipts, going back). For each past stock-out, find the day the app would have alerted and the margin lost. |
 | **Projection** | Simulate 90 days twice: (a) only current open POs, (b) also the recommended orders placed today. Difference = margin protected and excess avoided. |
@@ -120,7 +120,8 @@ Thresholds come from `settings` (defaults in brackets).
 - The file is parsed in the browser, then sent to the server in chunks of rows; the server validates each row with zod
   and **upserts** by natural key (sku, supplier code, po_number, sku + date + channel). Re-uploading the same file
   changes nothing.
-- Result: rows imported, rows rejected with line number and reason; stored in `import_batches`.
+- Result: rows imported, rows rejected with line number and reason, warnings (e.g. products with no primary
+  supplier); stored in `import_batches`.
 - Sample data: `scripts/sample-data/` (seeded random, deterministic; `npm run data:generate`) writes one CSV per
   dataset to `sample-data/`. It simulates the client's current spreadsheet process day by day (weekly review, 4-week
   average, quoted lead times trusted, primary supplier only), so stock-outs, excess and late POs emerge from the
@@ -181,3 +182,7 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-15 | History simulates the client's spreadsheet process instead of scripting outcomes | Stock-outs and excess emerge from the process, so the data is credible |
 | 2026-12-15 | Calibrate on sold revenue (3 passes); accept ~6 % lost demand | The brief's USD 80M is revenue, not demand; each pass reshuffles the random path |
 | 2026-12-15 | CSV with UTF-8 BOM; `.xlsx` workbook in step 7 | Excel with Spanish regional settings misreads plain CSV |
+| 2026-12-16 | Imports run with the admin's session (RLS), not the secret key | The database itself refuses imports from non-admins, even if server code has a bug |
+| 2026-12-16 | Audit log written by triggers and functions, never by app code | No code path can forget or fake an audit entry |
+| 2026-12-16 | `adjust_stock` as SECURITY DEFINER (advisor warning accepted) | Ops users change stock only through it; the alternative is a direct update grant on `inventory` |
+| 2026-12-16 | Database tests on in-memory Postgres (PGlite) with the real migrations | Security rules are tested on every `npm test`; true concurrency is tested against the real project later |

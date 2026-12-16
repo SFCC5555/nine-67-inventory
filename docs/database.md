@@ -1,0 +1,89 @@
+# Database
+
+Supabase Postgres. Schema as code: migrations in `supabase/migrations/`, applied with `npx supabase db push --remote`,
+never edited in the dashboard. An applied migration is never changed; fixes go in a new migration.
+
+| Migration | Content |
+|---|---|
+| `20261216040640_create_core_tables.sql` | Tables, constraints, indexes, `updated_at` helper |
+| `20261216045251_create_views_and_functions.sql` | Views and the two functions that change stock |
+| `20261216045755_enable_rls_and_grants.sql` | RLS policies, explicit grants, audit triggers |
+
+## Tables
+
+| Table | Key | Purpose | Notable rules |
+|---|---|---|---|
+| `profiles` | `user_id` → `auth.users` | Name and role of each app user | `role` ∈ `ops_lead`, `admin` |
+| `suppliers` | `id`, unique `code` | Supplier and quoted lead time | Lead time 1–365 days |
+| `products` | `id`, unique `sku` | Catalog | Price ≥ 0 |
+| `supplier_products` | `product_id` + `supplier_id` | Cost, MOQ and case pack per supplier | At most one primary per product (partial unique index) |
+| `inventory` | `product_id` | Current stock | `on_hand` ≥ 0 |
+| `sales_daily` | `product_id` + `sale_date` + `channel` | Units sold per day and channel | `channel` ∈ `retail`, `web`; natural key makes imports idempotent |
+| `stock_adjustments` | `id` | Manual stock corrections | `delta` computed by the database; reason from a fixed list |
+| `purchase_orders` | `id`, unique `po_number` | Purchase orders | Received ⇔ has `received_at`; dates in order |
+| `purchase_order_lines` | `po_id` + `product_id` | Quantities per PO | Quantity > 0 |
+| `settings` | single row (`id = true`) | Business date, thresholds, ROI assumptions | Ranges checked; only one row possible |
+| `alert_actions` | `product_id` + `reason` | Latest decision on an alert | Snoozed ⇔ has `snoozed_until` |
+| `store_orders` | `id`, unique `idempotency_key` | Simulated web orders | One order per key |
+| `store_order_lines` | `order_id` + `product_id` | Lines of a store order | 1–100 units |
+| `import_batches` | `id` | Import history and row errors | Dataset from a fixed list |
+| `audit_log` | `id` | Who changed what, before/after | Written only by triggers and functions |
+
+## Views
+
+Both use `security_invoker = true`, so they apply the caller's RLS (a plain view would run with the owner's rights and
+bypass it).
+
+- `v_supplier_performance`: on-time rate, actual lead time and average delay per supplier, from received POs.
+- `v_inbound`: open PO lines per product, with `is_late` / `days_late` against `settings.business_date`.
+
+## Functions
+
+| Function | Called by | Runs as | What it guarantees |
+|---|---|---|---|
+| `place_store_order(key, lines)` | Server (`service_role`) | Caller | One transaction; same key → same order (idempotent); stock decremented with `where on_hand >= qty` so two buyers can't take the last unit; prices read from `products`, never from the client; sale added to `sales_daily` (web). |
+| `adjust_stock(product, counted, reason, note)` | Signed-in users | Definer | Caller must have a profile; row locked; previous and counted quantity, reason and user recorded; audit entry written. |
+| `app_role()` | RLS policies | Definer | Role of the current user, or null. |
+| `write_audit()` | Triggers | Definer | Audit row with before/after. |
+| `set_updated_at()` | Triggers | Caller | Moves `updated_at` only when the row really changed. |
+
+Errors are raised with short codes (`insufficient_stock`, `invalid_lines`, `unknown_product`, `not_allowed`,
+`no_change`, `invalid_reason`, `invalid_quantity`) that the app maps to user messages.
+
+## Access model
+
+"Expose new tables automatically" is off on the project, so every privilege is granted explicitly. RLS is enabled on
+every table.
+
+| Role | Reads | Writes |
+|---|---|---|
+| `anon` (not signed in) | Nothing | Nothing (no tables, views or functions). The public store goes through server code. |
+| `authenticated` without a profile | Nothing (policies return no rows) | Nothing |
+| `ops_lead` | Everything | `alert_actions` signed as themselves; stock only through `adjust_stock` |
+| `admin` | Everything | Above + insert/update catalog, stock snapshots, sales and POs (imports, edits); settings and import batches signed as themselves |
+| `service_role` (server, secret key) | Everything | Everything; bypasses RLS. Only in `lib/supabase/server.ts`. |
+
+Not granted on purpose: deletes for any app role; writes to `stock_adjustments`, `store_*` and `audit_log`; changes to
+`profiles` (a user cannot change their own role).
+
+**Audit**: triggers log updates to products, suppliers, supplier_products and settings (only when something changed,
+so re-importing the same file logs nothing), every alert action and every import batch. Stock adjustments and store
+orders are logged by their functions.
+
+## Accepted advisor warnings
+
+`npx supabase db advisors --remote --type security` reports two warnings, both intentional:
+
+| Warning | Why it stays |
+|---|---|
+| `adjust_stock` is SECURITY DEFINER and callable by signed-in users | It is the only way an ops user can change stock: it validates the profile, records the reason and audits. As SECURITY INVOKER it would need a direct `update` grant on `inventory`, which is weaker. |
+| `app_role()` is SECURITY DEFINER and callable by signed-in users | It returns only the caller's own role. Moving it to a non-exposed schema is cleaner but adds no real protection today. |
+
+## Tests
+
+`npm test` runs `supabase/tests/database.test.ts`: the real migrations applied to an in-memory Postgres
+([PGlite](https://pglite.dev)) with Supabase's roles stubbed. It covers constraints, views, both stock functions, and
+what `anon`, a user without profile, `ops_lead` and `admin` can and cannot do.
+
+Not covered there: true concurrency (PGlite has a single connection). Two simultaneous orders for the last unit are
+tested against the real project in the validation step.
