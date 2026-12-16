@@ -29,24 +29,26 @@ Roles live in `profiles.role`; RLS policies check it. Supplier and customer port
 
 ## 3. Screens and flow
 Mobile-first. Two areas with clearly different visual identity, so it is always obvious where you are:
-- **Store** (public, `/`): customer-facing, brand colors, "Staff sign in" button in the header.
+- **Store** (public, `/shop`): a stand-in for the client's existing web store, so a live online sale can be shown
+  flowing into Ops. Customer-facing, brand colors, "Staff sign in" link in the header.
 - **Ops** (private, `/ops/*`): a calm, polished workspace the ops lead wants to open every morning: clean surfaces,
   one confident accent color, semantic colors that mean something (stock-out, excess, late supplier, healthy), clear
   type hierarchy and numbers that read at a glance. Bottom tab bar on phone, sidebar on desktop, "Store ↗" link in
   the header. `proxy.ts` protects everything under `/ops`; every page and server action checks session and role again.
 
-The reviewer receives the `/login` link; after sign-in both roles land on `/ops` (Today).
+`/` redirects to `/ops`, so the main link opens the product (sign-in first, then Today). Both roles land on `/ops`.
 
 | Route | Who | Content |
 |---|---|---|
-| `/` | public | Store catalog: price and availability band (In stock / Low / Out). |
+| `/` | all | Redirects to `/ops` (to `/login` without a session). |
+| `/shop` | public | Demo store catalog: price and availability band (In stock / Low / Out). |
 | `/shop/[sku]` | public | Store product page; "Place demo order" (simulated, no payment data asked). Each order lowers stock and shows up in Ops. |
-| `/login` | all | Email + password; link back to the store. |
+| `/login` | all | Email + password (invite-only, no sign-up); link to the demo store. |
 | `/ops` **Today** | ops_lead, admin | KPI strip (USD at risk, stock-outs in next 30 days, cash in excess stock, late POs). "New since yesterday" badge. Priority list ranked by USD at risk, one-line reason, filter by reason (stock-out / excess / late supplier), actions: open, mark handled, snooze 7 days. |
 | `/ops/products` | ops_lead, admin | All products: search, filter by category/status, sort by cover or USD at risk. |
 | `/ops/products/[sku]` | ops_lead, admin | Days of cover, stock-out date, sales chart (12 months) + stock projection (90 days), inbound POs, **recommendation card** (quantity, supplier, arrival date, cost), **supplier comparison** (unit cost, effective lead time, on-time rate, MOQ, trade-off line), **Adjust stock** (counted quantity + required reason), and for admin **Edit** (price, active, primary supplier). No LLM on this page: every number comes from code. |
 | `/ops/analytics` | ops_lead, admin | Backtest (last 12 months), projection (next 90 days: no action vs. following recommendations), ROI with editable assumptions (admin edits, ops_lead reads). |
-| `/ops/tools` | ops_lead, admin | Hub for secondary screens (keeps the main menu short): Import data, Suppliers, Settings, Activity log, Store, and a few "Planned" cards for upcoming features. |
+| `/ops/tools` | ops_lead, admin | Hub for secondary screens (keeps the main menu short): Import data, Suppliers, Settings, Activity log, Store, and a few "Planned" cards for upcoming features (e.g. user management). |
 | `/ops/tools/import` | admin | Import CSV/XLSX per dataset, template download, row-level validation report, import history. |
 | `/ops/tools/suppliers` | ops_lead (read), admin (edit) | Suppliers with performance; admin edits quoted lead time and per-product cost, MOQ, case pack. |
 | `/ops/tools/settings` | admin | Thresholds (section 5) and ROI assumptions. |
@@ -179,6 +181,7 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-15 | ROI from a backtest and a projection, not a staged before/after | A staged "after" would be invented; replaying the history with the app's rules is measurable |
 | 2026-12-15 | Stock changes through `stock_adjustments`, never overwritten | Traceability, reversible mistakes, and a history that still balances |
 | 2026-12-15 | Store at `/`, ops under `/ops` | Reviewer gets the login link; one `proxy.ts` rule protects every ops route |
+| 2026-12-16 | Store moved to `/shop`; `/` redirects to `/ops` (supersedes the row above) | In real life the store is the client's own website and this app is a separate tool that reads its sales; `/` should open the product. Changed before the store was built, so it cost nothing |
 | 2026-12-15 | History simulates the client's spreadsheet process instead of scripting outcomes | Stock-outs and excess emerge from the process, so the data is credible |
 | 2026-12-15 | Calibrate on sold revenue (3 passes); accept ~6 % lost demand | The brief's USD 80M is revenue, not demand; each pass reshuffles the random path |
 | 2026-12-15 | CSV with UTF-8 BOM; `.xlsx` workbook in step 7 | Excel with Spanish regional settings misreads plain CSV |
@@ -186,3 +189,4 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-16 | Audit log written by triggers and functions, never by app code | No code path can forget or fake an audit entry |
 | 2026-12-16 | `adjust_stock` as SECURITY DEFINER (advisor warning accepted) | Ops users change stock only through it; the alternative is a direct update grant on `inventory` |
 | 2026-12-16 | Database tests on in-memory Postgres (PGlite) with the real migrations | Security rules are tested on every `npm test`; true concurrency is tested against the real project later |
+| 2026-12-16 | Invite-only accounts: public sign-up off, staff created with `npm run user:create` | Internal business data; the brief asks for a simple sign-in, and self sign-up would need a role-approval flow |

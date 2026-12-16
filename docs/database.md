@@ -29,6 +29,13 @@ never edited in the dashboard. An applied migration is never changed; fixes go i
 | `import_batches` | `id` | Import history and row errors | Dataset from a fixed list |
 | `audit_log` | `id` | Who changed what, before/after | Written only by triggers and functions |
 
+## Staff accounts
+
+Invite-only: public sign-up is off in Supabase Auth. An account is created with
+`npm run user:create -- <email> <ops_lead|admin> "<Full name>"` (password typed hidden), which creates the Auth user
+already confirmed and its `profiles` row with the secret key; if the profile fails, the user is removed. A signed-in
+account without a profile sees nothing and lands on `/no-access`.
+
 ## Views
 
 Both use `security_invoker = true`, so they apply the caller's RLS (a plain view would run with the owner's rights and
