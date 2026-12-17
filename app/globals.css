@@ -62,4 +62,74 @@
     outline: 2px solid var(--color-steel);
     outline-offset: 2px;
   }
+
+  /* Thin steel scrollbars on a light track (standard CSS properties; browsers without them keep their default). */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-steel) var(--color-line);
+  }
+
+  /* Only one strong scrollbar at a time: while the pointer is over a scrolling table, the page's bar goes faint. */
+  html:has(.table-scroll:hover) {
+    scrollbar-color: color-mix(in srgb, var(--color-steel) 30%, var(--color-line)) var(--color-line);
+  }
+
+  /* Tables with a sticky header: the vertical track starts below the header (Chromium/Safari pseudo-elements;
+     Firefox has no track margin and keeps the standard thin bar). */
+  @supports selector(::-webkit-scrollbar) {
+    .table-scroll {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+      /* Steel band behind the header row, so the gap above the vertical track blends with the header. */
+      background-image: linear-gradient(var(--color-steel) 2.25rem, transparent 2.25rem);
+    }
+    .table-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    /* Faint until the pointer is over the table, then steel. Chrome doesn't repaint the thumb on the container's
+       :hover, but it does when an inherited color changes, so the thumb takes the container's text color and the
+       table inside gets the normal ink color back. */
+    .table-scroll {
+      color: color-mix(in srgb, var(--color-steel) 30%, var(--color-line));
+    }
+    .table-scroll:hover {
+      color: var(--color-steel);
+    }
+    .table-scroll > table {
+      color: var(--color-ink);
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      border-radius: 9999px;
+      background-color: currentColor;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: var(--color-line);
+    }
+    .table-scroll::-webkit-scrollbar-track:vertical {
+      margin-top: 2.25rem; /* header row height */
+    }
+    .table-scroll::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+  }
+
+  /* Same faint-then-steel behaviour with the standard properties (Firefox). */
+  @supports not selector(::-webkit-scrollbar) {
+    .table-scroll {
+      scrollbar-color: color-mix(in srgb, var(--color-steel) 30%, var(--color-line)) var(--color-line);
+    }
+    .table-scroll:hover {
+      scrollbar-color: var(--color-steel) var(--color-line);
+    }
+  }
+
+  /* Form fields already turn their border steel on focus; a soft ring instead of a second outline. */
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+    border-color: var(--color-steel);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-steel) 20%, transparent);
+  }
 }

@@ -47,6 +47,23 @@ describe("constraints", () => {
 });
 
 describe("views", () => {
+  it("returns a full year of daily sales per product, channels summed and zero-filled", async () => {
+    // Business date 2026-12-15: the window is 2025-12-15 … 2026-12-14 (365 days).
+    await t.db.exec(`
+      insert into sales_daily values (1, '2025-12-15', 'retail', 3), (1, '2025-12-15', 'web', 2),
+                                     (1, '2026-12-14', 'web', 7), (1, '2026-12-15', 'web', 99), (1, '2025-12-14', 'web', 99);
+    `);
+    const { rows } = await t.db.query<{ product_id: number; first_day: Date; units: number[] }>(
+      "select product_id, first_day, units from v_daily_sales order by product_id",
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0].first_day.toISOString().slice(0, 10)).toBe("2025-12-15");
+    expect(rows[0].units).toHaveLength(365);
+    expect([rows[0].units[0], rows[0].units[364]]).toEqual([5, 7]);
+    expect(rows[0].units.reduce((s, u) => s + u, 0)).toBe(12); // days outside the window are left out
+    expect(rows[1].units.every((u) => u === 0)).toBe(true);
+  });
+
   it("measures supplier reliability from received POs and flags late open POs", async () => {
     await t.db.exec(`
       insert into purchase_orders (po_number, supplier_id, status, ordered_at, expected_at, received_at) values
@@ -122,6 +139,35 @@ describe("adjust_stock", () => {
   });
 });
 
+describe("set_primary_supplier", () => {
+  beforeEach(async () => {
+    await t.db.exec(`
+      insert into suppliers (code, name, city, country, quoted_lead_time_days) values ('S2', 'Cheap', 'Austin', 'US', 20);
+      insert into supplier_products (product_id, supplier_id, unit_cost, moq, case_pack, is_primary) values (1, 2, 4, 10, 6, false);
+    `);
+  });
+  const setPrimary = (user: string | null, supplierId: number) =>
+    t.as("authenticated", user, "select set_primary_supplier(1, $1)", [supplierId]);
+  const primaries = async () =>
+    (await t.db.query<{ supplier_id: number }>("select supplier_id from supplier_products where product_id = 1 and is_primary")).rows;
+
+  it("moves the primary flag in one step, audited", async () => {
+    expect((await setPrimary(USERS.admin, 2)).ok).toBe(true);
+    expect(await primaries()).toEqual([{ supplier_id: 2 }]);
+    const audits = (await t.db.query<{ n: number }>("select count(*)::int as n from audit_log where entity = 'supplier_products'")).rows[0].n;
+    expect(audits).toBe(2);
+  });
+
+  it.each([
+    ["an ops lead", USERS.ops, 2, "not_allowed"],
+    ["a supplier that doesn't sell the product", USERS.admin, 99, "unknown_supplier_product"],
+  ])("refuses %s and keeps the current primary", async (_, user, supplierId, error) => {
+    const result = await setPrimary(user, supplierId);
+    expect(!result.ok && result.error).toBe(error);
+    expect(await primaries()).toEqual([{ supplier_id: 1 }]);
+  });
+});
+
 describe("anon (not signed in)", () => {
   it.each([
     ["read tables", "select * from products"],
@@ -147,6 +193,7 @@ describe("ops_lead", () => {
   it("reads tables and views", async () => {
     expect((await ops("select * from products")).ok).toBe(true);
     expect((await ops("select * from v_supplier_performance")).ok).toBe(true);
+    expect((await ops("select * from v_daily_sales")).ok).toBe(true);
   });
 
   it("handles alerts signed as themselves", async () => {

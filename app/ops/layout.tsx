@@ -8,6 +8,8 @@ import { ActiveNav } from "@/components/nav/active-nav";
 import { NavList } from "@/components/nav/nav-list";
 import { ToastProvider } from "@/components/ui/toast";
 import { requireUser } from "@/lib/auth";
+import { formatDay } from "@/lib/dates";
+import { createClient } from "@/lib/supabase/server";
 
 export default function OpsLayout({ children }: LayoutProps<"/ops">) {
   return (
@@ -24,7 +26,9 @@ export default function OpsLayout({ children }: LayoutProps<"/ops">) {
             </Suspense>
           </nav>
           <div className="flex flex-col gap-3 border-t border-line px-5 py-4">
-            <SampleDataBadge />
+            <Suspense fallback={<SampleDataBadge />}>
+              <SampleDataBadgeWithDate />
+            </Suspense>
             <Suspense fallback={<span className="text-sm text-muted">…</span>}>
               <UserMenu />
             </Suspense>
@@ -57,12 +61,19 @@ export default function OpsLayout({ children }: LayoutProps<"/ops">) {
   );
 }
 
-function SampleDataBadge() {
+function SampleDataBadge({ asOf }: { asOf?: string }) {
   return (
     <span className="w-fit rounded-full border border-line px-2.5 py-0.5 font-mono text-[11px] tracking-[0.08em] text-muted uppercase">
-      Sample data
+      Sample data{asOf && ` · as of ${asOf}`}
     </span>
   );
+}
+
+/** The data's date (settings.business_date): every calculation counts from it, not from the calendar. */
+async function SampleDataBadgeWithDate() {
+  const supabase = await createClient();
+  const { data } = await supabase.from("settings").select("business_date").maybeSingle();
+  return <SampleDataBadge asOf={data ? formatDay(String(data.business_date), { year: false }) : undefined} />;
 }
 
 async function UserMenu({ compact = false }: { compact?: boolean }) {

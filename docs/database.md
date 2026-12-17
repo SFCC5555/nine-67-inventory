@@ -38,11 +38,14 @@ account without a profile sees nothing and lands on `/no-access`.
 
 ## Views
 
-Both use `security_invoker = true`, so they apply the caller's RLS (a plain view would run with the owner's rights and
+All use `security_invoker = true`, so they apply the caller's RLS (a plain view would run with the owner's rights and
 bypass it).
 
 - `v_supplier_performance`: on-time rate, actual lead time and average delay per supplier, from received POs.
 - `v_inbound`: open PO lines per product, with `is_late` / `days_late` against `settings.business_date`.
+- `v_daily_sales`: one row per product with the last 365 days of units sold as an array (channels summed, days
+  without sales filled with 0), ending the day before `settings.business_date`. Lets the app load a year of history
+  for 200 products in one query instead of ~65k rows. Readable by `authenticated` and `service_role` (scripts).
 
 ## Functions
 
@@ -50,12 +53,13 @@ bypass it).
 |---|---|---|---|
 | `place_store_order(key, lines)` | Server (`service_role`) | Caller | One transaction; same key → same order (idempotent); stock decremented with `where on_hand >= qty` so two buyers can't take the last unit; prices read from `products`, never from the client; sale added to `sales_daily` (web). |
 | `adjust_stock(product, counted, reason, note)` | Signed-in users | Definer | Caller must have a profile; row locked; previous and counted quantity, reason and user recorded; audit entry written. |
+| `set_primary_supplier(product, supplier)` | Admins | Caller | Clears the old primary and sets the new one in one transaction (a product never ends up half-changed); refuses non-admins and suppliers that don't sell the product; RLS still applies and the audit trigger logs both rows. |
 | `app_role()` | RLS policies | Definer | Role of the current user, or null. |
 | `write_audit()` | Triggers | Definer | Audit row with before/after. |
 | `set_updated_at()` | Triggers | Caller | Moves `updated_at` only when the row really changed. |
 
 Errors are raised with short codes (`insufficient_stock`, `invalid_lines`, `unknown_product`, `not_allowed`,
-`no_change`, `invalid_reason`, `invalid_quantity`) that the app maps to user messages.
+`no_change`, `invalid_reason`, `invalid_quantity`, `unknown_supplier_product`) that the app maps to user messages.
 
 ## Access model
 
@@ -89,7 +93,7 @@ orders are logged by their functions.
 ## Tests
 
 `npm test` runs `supabase/tests/database.test.ts`: the real migrations applied to an in-memory Postgres
-([PGlite](https://pglite.dev)) with Supabase's roles stubbed. It covers constraints, views, both stock functions, and
+([PGlite](https://pglite.dev)) with Supabase's roles stubbed. It covers constraints, views, both stock functions, the primary-supplier change, and
 what `anon`, a user without profile, `ops_lead` and `admin` can and cannot do.
 
 Not covered there: true concurrency (PGlite has a single connection). Two simultaneous orders for the last unit are

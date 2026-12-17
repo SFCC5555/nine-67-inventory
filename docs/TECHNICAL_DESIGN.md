@@ -44,9 +44,9 @@ Mobile-first. Two areas with clearly different visual identity, so it is always 
 | `/shop` | public | Demo store catalog: price and availability band (In stock / Low / Out). |
 | `/shop/[sku]` | public | Store product page; "Place demo order" (simulated, no payment data asked). Each order lowers stock and shows up in Ops. |
 | `/login` | all | Email + password (invite-only, no sign-up). |
-| `/ops` **Today** | ops_lead, admin | KPI strip (USD at risk, stock-outs in next 30 days, cash in excess stock, late POs). "New since yesterday" badge. Priority list ranked by USD at risk, one-line reason, filter by reason (stock-out / excess / late supplier), actions: open, mark handled, snooze 7 days. |
-| `/ops/products` | ops_lead, admin | All products: search, filter by category/status, sort by cover or USD at risk. |
-| `/ops/products/[sku]` | ops_lead, admin | Days of cover, stock-out date, sales chart (12 months) + stock projection (90 days), inbound POs, **recommendation card** (quantity, supplier, arrival date, cost), **supplier comparison** (unit cost, effective lead time, on-time rate, MOQ, trade-off line), **Adjust stock** (counted quantity + required reason), and for admin **Edit** (price, active, primary supplier). No LLM on this page: every number comes from code. |
+| `/ops` **Today** | ops_lead, admin | Headline sentence and "Data as of" date, KPI strip (USD at risk, stock-outs in next 30 days, cash in excess stock, late POs), priority list ranked by USD at risk and numbered (#1, #2…), one-line reason + one-line action, filter by reason (stock-out / excess / late supplier), "Show 15 more", actions: open, done, snooze 7 days, undo ("Done and snoozed" view). Late deliveries card per supplier. ("New since yesterday" badge: not built, see decision log.) |
+| `/ops/products` | ops_lead, admin | All products: search (as you type), filter by category/status (incl. inactive), sort by USD at risk, cover or name; filters apply instantly and live in the URL; 25 per page. Desktop table with SKU and product columns pinned and the header sticky; cards on phones. |
+| `/ops/products/[sku]` | ops_lead, admin | Days of cover, stock-out date, sales chart (12 months) + stock projection (90 days), inbound POs, **recommendation card** (quantity, supplier, arrival date, cost), **supplier comparison** (unit cost, effective lead time, on-time rate, MOQ, trade-off line), **Adjust stock** (counted quantity + required reason), and for admin **Edit** (price, active, primary supplier). Photo slot shows the category icon and name (the data has no photos). Inactive products keep their page (so they can be reactivated) but never raise alerts. No LLM on this page: every number comes from code. |
 | `/ops/suppliers` | ops_lead (read), admin (edit) | Supplier watch: on-time rate and real vs. quoted lead time, late POs; admin edits quoted lead time and per-product cost, MOQ, case pack. |
 | `/ops/analytics` | ops_lead, admin | Separate cards: ROI calculator (live assumptions; admin saves defaults), backtest (last 12 months), projection (next 90 days vs. the spreadsheet process), charts. |
 | `/ops/tools` | ops_lead, admin | Hub for secondary screens: Data sources, Settings, Design system, Activity log, and "Planned" cards (e.g. user management). |
@@ -192,7 +192,7 @@ Thresholds come from `settings` (defaults in brackets).
 6. Design system ✅: tokens, brand marks, Button, Card/BrandCard, Badge, KPI, Table, Field, Empty state, Skeleton,
    Spinner, Toast, agent panel look, navigation shell; reference page at `/ops/tools/design`; mobile check.
 7. Import ✅: Excel workbook import screen, CSV load script, initial data load through the screen.
-8. Today, products list and product detail (recommendation, stock adjustment, admin edit), alert actions.
+8. Today, products list and product detail (recommendation, stock adjustment, admin edit), alert actions ✅.
 9. Ask the data.
 10. Analytics: backtest, projection, ROI.
 11. Suppliers screen and Tools hub: data sources, settings, activity log.
@@ -228,4 +228,13 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-16 | Demand: category seasonality, 56-day seasonless level on in-stock days | The original "28-day average × seasonal factor" counted the season twice and treated stock-out days as low demand |
 | 2026-12-16 | Alternative supplier: cheapest that arrives in time (not fastest) | Paying more for speed only helps if the cheaper one would be late |
 | 2026-12-16 | Excess measured on stock on hand only | Open POs aren't paid yet and can be reduced; counting them flagged 88 of 200 products |
+| 2026-12-17 | Screens read one cached analysis per request (`lib/data/inventory.ts` → `analyzeInventory`), with the user's session | Today, Products and the detail always show the same numbers; RLS applies to every read; ~0.7 s load + 0.3 s compute for 200 products |
+| 2026-12-17 | `v_daily_sales` view returns a year of daily units per product as an array | One query instead of paging ~65k rows through the API |
+| 2026-12-17 | "Data as of" = `settings.business_date`, not the calendar date | Every calculation counts from the last data load; using today's date would treat the missing days as zero sales |
+| 2026-12-17 | Primary supplier changed through `set_primary_supplier` (one transaction) | Two updates from the app could leave a product without a primary if the second failed |
+| 2026-12-17 | Inactive products analyzed but never alerted | Their page must still open so an admin can reactivate them; they stay out of Today and the totals |
+| 2026-12-17 | Reasons and actions written by code (`lib/inventory/explain.ts`), unit-tested | Same principle as the numbers: the list never depends on the LLM, and every figure matches the detail page |
+| 2026-12-17 | No product photos; photo slot with category icon and name | The sample data has none, and invented images would mislead; a real image URL can fill the same slot later |
+| 2026-12-17 | Charts as server-rendered SVG, no chart library | Two simple charts; nothing extra shipped to the browser |
+| 2026-12-17 | "New since yesterday" badge not built | Needs a stored snapshot of yesterday's alerts; with one fixed business date it would always be empty |
 | 2026-12-16 | Projection compares the app with the spreadsheet process, not with "do nothing"; ROI headline is the conservative figure | Comparing with doing nothing inflates the benefit; the client already buys with a spreadsheet |
