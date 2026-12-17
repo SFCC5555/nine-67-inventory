@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function ShopLayout({ children }: LayoutProps<"/shop">) {
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-canvas">
       <p className="bg-steel px-4 py-2 text-center text-xs text-white">
         Demo store: no payment is taken. Each order lowers stock and shows up in 9-inventory.
       </p>
@@ -31,7 +31,7 @@ export default function ShopLayout({ children }: LayoutProps<"/shop">) {
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">{children}</main>
-      <footer className="border-t border-line px-4 py-6 text-center text-xs text-muted">
+      <footer className="border-t border-line bg-surface px-4 py-6 text-center text-xs text-muted">
         9-company · sample catalog for the 9-inventory demo
       </footer>
     </div>

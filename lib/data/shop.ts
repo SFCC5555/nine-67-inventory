@@ -36,6 +36,32 @@ const toProduct = (r: Row): ShopProduct => ({
   availability: availability(Number(r.inventory?.on_hand ?? 0)),
 });
 
+export type StockFilter = Availability["band"];
+export type ShopFilters = { q: string; category: string | null; stock: StockFilter | null };
+
+/** Reads ?q=, ?category= and ?stock= safely: unknown values are ignored. */
+export function parseShopFilters(params: Record<string, string | string[] | undefined>, categories: string[]): ShopFilters {
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
+  const category = one(params.category);
+  const stock = one(params.stock);
+  return {
+    q: one(params.q).trim().slice(0, 60),
+    category: categories.includes(category) ? category : null,
+    stock: stock === "in_stock" || stock === "low" || stock === "out" ? stock : null,
+  };
+}
+
+/** Search (every word must appear in the name or SKU, any case), category and availability, combined. */
+export function filterCatalog(products: ShopProduct[], f: ShopFilters): ShopProduct[] {
+  const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+  return products.filter((p) => {
+    if (f.category && p.category !== f.category) return false;
+    if (f.stock && p.availability.band !== f.stock) return false;
+    const text = `${p.name} ${p.sku}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+}
+
 const BAND_ORDER = { in_stock: 0, low: 1, out: 2 } as const;
 
 /** Active products, available first (like real stores), then by category and name. */

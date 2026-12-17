@@ -11,8 +11,8 @@ const base =
 
 const variants: Record<Variant, string> = {
   primary: "bg-ink text-white hover:bg-steel",
-  // Store (9-shop) actions: blue element, always white text.
-  brand: "bg-steel text-white hover:bg-steel-strong",
+  // Store (9-shop) actions: blue, black on hover (the inverse of primary), always white text.
+  brand: "bg-steel text-white hover:bg-ink",
   secondary: "border border-line bg-surface text-ink hover:border-steel hover:text-steel",
   ghost: "text-steel hover:bg-steel-soft",
   danger: "border border-stockout bg-surface text-stockout hover:bg-stockout-soft",

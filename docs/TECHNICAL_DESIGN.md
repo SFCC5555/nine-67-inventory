@@ -41,7 +41,7 @@ Mobile-first. Two areas with clearly different visual identity, so it is always 
 | Route | Who | Content |
 |---|---|---|
 | `/` | all | Redirects to `/ops` (to `/login` without a session). |
-| `/shop` | public | Demo store catalog: price and availability band (In stock / Low / Out). |
+| `/shop` | public | Demo store catalog: price and availability band (In stock / Low / Out). Search by name or SKU, availability and category filters in the URL (`?q=&stock=&category=`), combined. |
 | `/shop/[sku]` | public | Store product page: quantity and "Add to bag". |
 | `/shop/bag` | public | The bag (kept in the browser): quantities, remove, "Place demo order" as one order (simulated, no payment data asked). Each order lowers stock and shows up in Ops. |
 | `/login` | all | Email + password (invite-only, no sign-up). |

@@ -152,12 +152,12 @@ async function DesignContent() {
             <Wordmark app="shop" size="lg" />
             <span className="rounded-full bg-steel px-3 py-1 text-xs font-semibold text-white">Holiday gifts</span>
             <Button variant="brand">Add to cart</Button>
-            <span className="text-center text-xs text-muted">Store elements: blue with white text</span>
+            <span className="text-center text-xs text-muted">Store elements: blue with white text, black on hover</span>
           </Card>
         </div>
       </Section>
 
-      <Section title="Buttons" note="Black for the main action in ops, turning steel on hover. Brand (steel with white text) for the store's actions. Steel marks interaction: hover borders, focus, links. 44px tall; pointer cursor on everything clickable.">
+      <Section title="Buttons" note="Black for the main action in ops, turning steel on hover. Brand (steel with white text, black on hover) for the store's actions. Steel marks interaction: hover borders, focus, links. 44px tall; pointer cursor on everything clickable.">
         <div className="flex flex-wrap items-center gap-3">
           <Button>Create order</Button>
           <Button variant="secondary">Export CSV</Button>

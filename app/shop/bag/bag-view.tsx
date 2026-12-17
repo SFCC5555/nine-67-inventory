@@ -22,24 +22,17 @@ export function BagView() {
 
   if (result?.ok) {
     return (
-      <div
-        role="status"
-        className="flex flex-col gap-3 rounded-xl border border-ok bg-ok-soft p-5 text-sm"
-      >
+      <div role="status" className="flex flex-col gap-3 rounded-xl border border-ok bg-ok-soft p-5 text-sm">
         <p className="text-base font-semibold text-ok">
           Order #{result.orderId} placed · {formatUnitPrice(result.total)}
         </p>
         <p className="text-muted">
-          Stock went down and the sale now counts in 9-inventory. Staff can see
-          each product there:
+          Stock went down and the sale now counts in 9-inventory. Staff can see each product there:
         </p>
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
           {result.skus.map((sku) => (
             <li key={sku}>
-              <Link
-                href={`/ops/products/${sku}`}
-                className="font-medium text-steel hover:underline"
-              >
+              <Link href={`/ops/products/${sku}`} className="font-medium text-steel hover:underline">
                 {sku} in 9-inventory →
               </Link>
             </li>
@@ -68,8 +61,7 @@ export function BagView() {
 
   const order = () => {
     const signature = JSON.stringify(bag.lines.map((l) => [l.sku, l.qty]));
-    if (keyRef.current?.signature !== signature)
-      keyRef.current = { signature, key: crypto.randomUUID() };
+    if (keyRef.current?.signature !== signature) keyRef.current = { signature, key: crypto.randomUUID() };
     const { key } = keyRef.current;
     startTransition(async () => {
       const r = await placeOrder({
@@ -83,22 +75,14 @@ export function BagView() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
-      <ul className="divide-y divide-line rounded-xl border border-line">
+      <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
         {bag.lines.map((l) => (
-          <li
-            key={l.sku}
-            className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center"
-          >
+          <li key={l.sku} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 flex-col">
-              <Link
-                href={`/shop/${l.sku}`}
-                className="font-medium hover:text-steel"
-              >
+              <Link href={`/shop/${l.sku}`} className="font-medium hover:text-steel">
                 {l.name}
               </Link>
-              <span className="tabular text-sm text-muted">
-                {formatUnitPrice(l.price)} each
-              </span>
+              <span className="tabular text-sm text-muted">{formatUnitPrice(l.price)} each</span>
               {result && !result.ok && result.sku === l.sku && (
                 <span className="text-sm text-stockout">{result.error}</span>
               )}
@@ -118,13 +102,11 @@ export function BagView() {
                 className={selectClass}
                 disabled={pending}
               >
-                {Array.from({ length: MAX_PER_PRODUCT }, (_, i) => i + 1).map(
-                  (n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ),
-                )}
+                {Array.from({ length: MAX_PER_PRODUCT }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
               </select>
               <span className="tabular ml-auto w-20 text-right font-semibold sm:ml-0">
                 {formatUnitPrice(l.price * l.qty)}
@@ -145,12 +127,10 @@ export function BagView() {
         ))}
       </ul>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
+      <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
         <p className="flex items-baseline justify-between">
           <span className="text-muted">Total</span>
-          <span className="tabular text-2xl font-semibold">
-            {formatUnitPrice(bag.total)}
-          </span>
+          <span className="tabular text-2xl font-semibold">{formatUnitPrice(bag.total)}</span>
         </p>
         <Button variant="brand" onClick={order} disabled={pending}>
           {pending ? (
@@ -167,8 +147,7 @@ export function BagView() {
           </p>
         )}
         <p className="text-xs text-muted">
-          No payment or personal data is asked. Prices are confirmed by the
-          store when the order is placed.
+          No payment or personal data is asked. Prices are confirmed by the store when the order is placed.
         </p>
       </div>
     </div>
