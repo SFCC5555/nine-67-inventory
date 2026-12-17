@@ -29,6 +29,10 @@ never edited in the dashboard. An applied migration is never changed; fixes go i
 | `import_batches` | `id` | Import history and row errors | Dataset from a fixed list |
 | `audit_log` | `id` | Who changed what, before/after | Written only by triggers and functions |
 
+`value_snapshots` (step 10): one row (id = 1) with the Analytics result (backtest + projection) as JSON, its business
+date, when and by whom it was computed. Staff read it; staff insert/update it signed as themselves; delete marks it
+stale (imports do it) so the next visit recomputes.
+
 `agent_questions` (step 9): one row per question to the Inventory Agent: user, question (1–1000 chars), screen, status
 (`started` / `answered` / `failed` / `refused`), tools used. Ops leads read and update their own rows; admins read all.
 The server counts a user's rows in the last hour to enforce the agent's hourly limit.

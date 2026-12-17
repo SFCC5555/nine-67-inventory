@@ -160,3 +160,89 @@
     animation: none;
   }
 }
+
+/* Selects (class ui-select): our look for the closed control everywhere (steel chevron, same field as inputs).
+   Where the browser supports customizable selects (Chrome/Edge 135+), the open list is styled too; elsewhere,
+   and on phones, the native list stays (the phone's picker is the better experience there). */
+select.ui-select {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%231B2430' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.1rem;
+  cursor: pointer;
+}
+/* Black chevron at rest; steel when hovered, focused or open (steel = interaction). */
+select.ui-select:hover,
+select.ui-select:focus-visible {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%232F5D8A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+}
+@supports (appearance: base-select) {
+  select.ui-select,
+  select.ui-select::picker(select) {
+    appearance: base-select;
+  }
+  /* Here the chevron is ::picker-icon, so no background chevron in any state (or it shows twice). */
+  select.ui-select,
+  select.ui-select:hover,
+  select.ui-select:focus-visible {
+    background-image: none;
+  }
+  select.ui-select {
+    display: flex;
+    align-items: center;
+    padding-right: 0.75rem;
+  }
+  select.ui-select::picker-icon {
+    content: "";
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-left: auto;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%231B2430' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate 0.2s ease;
+  }
+  select.ui-select:hover::picker-icon,
+  select.ui-select:focus-visible::picker-icon,
+  select.ui-select:open::picker-icon {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%232F5D8A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+  }
+  select.ui-select:open::picker-icon {
+    rotate: 180deg;
+  }
+  select.ui-select:open {
+    border-color: var(--color-steel);
+  }
+  select.ui-select::picker(select) {
+    margin-top: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: var(--color-surface);
+    box-shadow: 0 10px 30px -10px rgb(15 23 42 / 0.25);
+  }
+  select.ui-select option {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    color: var(--color-ink);
+  }
+  select.ui-select option:hover,
+  select.ui-select option:focus-visible {
+    background: var(--color-steel-soft);
+    outline: none;
+  }
+  select.ui-select option:checked {
+    font-weight: 600;
+  }
+  /* The chosen option: a small steel dot instead of a check mark. */
+  select.ui-select option::checkmark {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 9999px;
+    background: var(--color-steel);
+  }
+  select.ui-select option:disabled {
+    color: var(--color-muted);
+  }
+}

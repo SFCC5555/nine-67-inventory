@@ -28,12 +28,24 @@ export function BagMark({ className, title = "9-shop" }: MarkProps) {
 }
 
 /** Inventory Agent: a squarish face with square glasses and a cap with the "9". */
-export function AgentIcon({ className, title, reading = false }: MarkProps & { reading?: boolean }) {
+export function AgentIcon({
+  className,
+  title,
+  reading = false,
+  look = null,
+}: MarkProps & { reading?: boolean; look?: { x: number; y: number } | null }) {
   return (
     <svg viewBox="-24.0 -24.0 704.0 727.0" fill="currentColor" {...a11y(title)} className={cn("size-6", className)}>
       {/* While the agent reads data, pupils scan the lenses like eyes reading two lines (globals.css: agent-eyes). */}
       {reading && (
         <g className="agent-eyes text-steel">
+          <circle cx="160" cy="432" r="20" />
+          <circle cx="401" cy="432" r="20" />
+        </g>
+      )}
+      {/* Otherwise, when the cursor is near, the pupils look at it (offset in SVG units, inside the lenses). */}
+      {!reading && look && (
+        <g className="text-steel" style={{ transform: `translate(${look.x}px, ${look.y}px)`, transition: "transform 90ms linear" }}>
           <circle cx="160" cy="432" r="20" />
           <circle cx="401" cy="432" r="20" />
         </g>

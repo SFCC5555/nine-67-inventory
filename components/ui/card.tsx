@@ -28,10 +28,13 @@ export function BrandCard({
   title,
   action,
   className,
+  size = "md",
   children,
 }: {
   eyebrow?: string;
   title: ReactNode;
+  /** "lg" for a headline figure as the title (e.g. the ROI). */
+  size?: "md" | "lg";
   action?: ReactNode;
   className?: string;
   children: ReactNode;
@@ -43,7 +46,7 @@ export function BrandCard({
           {eyebrow && (
             <span className="font-mono text-xs font-medium tracking-[0.12em] text-white/85 uppercase">{eyebrow}</span>
           )}
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className={cn("font-semibold", size === "lg" ? "tabular text-2xl sm:text-3xl" : "text-lg")}>{title}</h2>
         </div>
         {action}
       </div>

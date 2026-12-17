@@ -2,7 +2,7 @@
 // Look of the Inventory Agent conversation: header, messages, the data each answer used, and the input.
 // Presentational: agent-chat.tsx owns the state and passes the handlers (the design page renders it without them).
 // Full screen on phones, a side panel on desktop.
-import { useEffect, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AgentIcon } from "@/components/brand/logos";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/cn";
@@ -30,6 +30,9 @@ export function AgentPanel({
   onClose?: () => void;
   onAsk?: (question: string) => void;
 }) {
+  const iconRef = useRef<HTMLSpanElement>(null);
+  const look = useEyesFollow(iconRef, !embedded && !thinking);
+
   // Keep the latest message in view while the answer streams in.
   const listRef = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -63,7 +66,9 @@ export function AgentPanel({
       )}
     >
       <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <AgentIcon className="size-10 shrink-0" reading={Boolean(thinking)} />
+        <span ref={iconRef} className="shrink-0">
+          <AgentIcon className="size-10" reading={Boolean(thinking)} look={look} />
+        </span>
         <div className="flex flex-1 flex-col">
           <h2 className="font-semibold">Inventory Agent</h2>
           <p className="text-xs text-muted">Answers from your data. Numbers come from code.</p>
@@ -167,4 +172,43 @@ export function AgentPanel({
       </div>
     </section>
   );
+}
+
+/** Range of the pupils inside the lenses, in the icon's SVG units. */
+const EYE = { x: 40, y: 26 };
+const NEAR_PX = 200;
+
+/**
+ * When the cursor comes within NEAR_PX of the icon (desktop mouse only), returns where the pupils should look;
+ * null when it's far, so the glasses are empty again. Off with "reduce motion" and while the agent is reading.
+ */
+function useEyesFollow(ref: React.RefObject<HTMLElement | null>, enabled: boolean) {
+  const [look, setLook] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!enabled || !fine || calm) return;
+    let frame = 0;
+    const onMove = (e: PointerEvent) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const box = ref.current?.getBoundingClientRect();
+        if (!box) return;
+        const dx = e.clientX - (box.left + box.width / 2);
+        const dy = e.clientY - (box.top + box.height / 2);
+        const dist = Math.hypot(dx, dy);
+        if (dist > NEAR_PX) return setLook(null);
+        // Full turn once the cursor is past the icon's edge; softer right over it.
+        const pull = Math.min(1, dist / 24) / (dist || 1);
+        setLook({ x: dx * pull * EYE.x, y: dy * pull * EYE.y });
+      });
+    };
+    window.addEventListener("pointermove", onMove);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", onMove);
+      setLook(null); // start centered next time (e.g. after reading)
+    };
+  }, [enabled, ref]);
+  return enabled ? look : null;
 }

@@ -40,7 +40,10 @@ export async function importSheet(raw: z.input<typeof input>): Promise<ImportRes
     const { dataset, fileName } = parsed.data;
     const rows = rowsParsed.data;
     // Session client: RLS lets only admins write, even if the check above were ever removed.
-    const summary = await importTable(await createClient(), { dataset, fileName, table: tableFromSheet(rows) });
+    const supabase = await createClient();
+    const summary = await importTable(supabase, { dataset, fileName, table: tableFromSheet(rows) });
+    // New data: drop the stored Analytics result so the next visit recomputes it.
+    await supabase.from("value_snapshots").delete().eq("id", 1);
     refresh();
     // Keep the response small: the screen shows the first problems; the import history keeps up to 100.
     return { ok: true, summary: { ...summary, errors: summary.errors.slice(0, 20) } };

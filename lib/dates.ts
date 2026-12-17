@@ -41,3 +41,8 @@ export function formatDay(iso: string, options: { year?: boolean } = {}): string
     ...(options.year === false ? {} : { year: "numeric" }),
   });
 }
+
+/** "Feb 17" for dates within about six months of `from`; "Nov 13, 2027" further out, so it can't read as past. */
+export function formatAhead(iso: string, from: string): string {
+  return formatDay(iso, { year: Math.abs(daysBetween(from, iso)) > 182 });
+}

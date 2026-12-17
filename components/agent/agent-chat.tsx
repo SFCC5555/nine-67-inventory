@@ -14,8 +14,30 @@ type ServerEvent =
   | { type: "done"; status: "answered" | "refused" }
   | { type: "error"; message: string };
 
-const GENERAL = ["What needs attention first?", "What runs out in the next 2 weeks?", "Which suppliers are late?", "Where is cash tied up?", "How does this app work?"];
+// Suggestions follow the screen; the ROI question is on every general list because it's the business case.
+const GENERAL = [
+  "What needs attention first?",
+  "How much is this app worth to us (ROI)?",
+  "What runs out in the next 2 weeks?",
+  "Which suppliers are late?",
+  "Where is cash tied up?",
+  "How does this app work?",
+];
 const ON_PRODUCT = ["Should I reorder this product?", "Why this supplier?", "When does it run out?", "What does days of cover mean?"];
+const ON_PRODUCTS = ["Which products have too much stock?", "Which best-sellers run out soonest?", "What do the statuses mean?", "How much is this app worth to us (ROI)?"];
+const ON_ANALYTICS = [
+  "How much is this app worth to us (ROI)?",
+  "How sure is this ROI?",
+  "What does preventable mean?",
+  "Which stock-outs cost the most last year?",
+];
+
+function suggestionsFor(path: string) {
+  if (pageContext(path).sku) return ON_PRODUCT;
+  if (path === "/ops/products") return ON_PRODUCTS;
+  if (path.startsWith("/ops/analytics")) return ON_ANALYTICS;
+  return GENERAL;
+}
 
 function pageContext(path: string) {
   const sku = path.match(/^\/ops\/products\/([^/]+)$/)?.[1];
@@ -37,6 +59,11 @@ export function AgentChat() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
   useEffect(() => () => abort.current?.abort(), []);
+
+  // A link in an answer opens that screen; on a phone the panel covers it, so close the panel (the chat is kept).
+  const onNavigate = () => {
+    if (!window.matchMedia("(min-width: 1024px)").matches) setOpen(false);
+  };
 
   const update = (fn: (t: Turn) => Turn) => setTurns((all) => [...all.slice(0, -1), fn(all[all.length - 1])]);
 
@@ -103,7 +130,7 @@ export function AgentChat() {
       ? [
           {
             role: "agent" as const,
-            text: t.failed ? <p className="text-stockout">{t.answer}</p> : <AnswerText text={t.answer} />,
+            text: t.failed ? <p className="text-stockout">{t.answer}</p> : <AnswerText text={t.answer} onNavigate={onNavigate} />,
             dataUsed: t.tools.map((label) => ({ label, detail: "Read-only, computed by the app's tested logic" })),
           },
         ]
@@ -117,7 +144,7 @@ export function AgentChat() {
         <AgentPanel
           messages={messages}
           thinking={thinking}
-          suggestions={(pageContext(path).sku ? ON_PRODUCT : GENERAL).filter((q) => !turns.some((t) => t.question === q))}
+          suggestions={suggestionsFor(path).filter((q) => !turns.some((t) => t.question === q))}
           onClose={() => setOpen(false)}
           onAsk={ask}
         />

@@ -5,14 +5,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { BrandCard, Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Kpi } from "@/components/ui/kpi";
 import { PageHeader } from "@/components/ui/page-header";
-import { RowsSkeleton } from "@/components/ui/skeleton";
+import { RowsSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { getInventoryAnalysis } from "@/lib/data/inventory";
+import { getValueSummary } from "@/lib/data/value";
 import { formatDay } from "@/lib/dates";
 import { formatCount, formatDays, formatPercent, formatUsd } from "@/lib/format";
 import { actionLine, alertLine, REASON_LABEL } from "@/lib/inventory/explain";
@@ -196,6 +197,10 @@ async function TodayContent({ searchParams }: Pick<PageProps<"/ops">, "searchPar
         </section>
 
         <aside className="flex flex-col gap-6">
+          {/* Own boundary: the first visit after new data computes the value, and the priorities must not wait. */}
+          <Suspense fallback={<Skeleton className="h-44 w-full rounded-xl" />}>
+            <YearlyValueCard />
+          </Suspense>
           <Card>
             <CardHeader eyebrow="Supplier watch" title="Late deliveries" />
             {lateSuppliers.length === 0 ? (
@@ -224,6 +229,29 @@ async function TodayContent({ searchParams }: Pick<PageProps<"/ops">, "searchPar
         </aside>
       </div>
     </div>
+  );
+}
+
+/** The app's yearly value (conservative ROI), linking to the evidence on Analytics. */
+async function YearlyValueCard() {
+  const { roi } = await getValueSummary();
+  const { headline } = roi;
+  return (
+    <BrandCard eyebrow="Yearly value" title={`${headline.roi === null ? "—" : `${headline.roi.toFixed(1)}×`} ROI`} size="lg">
+      <p className="tabular text-xl font-bold">
+        {formatUsd(headline.benefit, { compact: true })} a year
+        {headline.paybackMonths !== null && (
+          <span className="ml-2 text-sm font-medium text-muted">pays back in {headline.paybackMonths.toFixed(1)} months</span>
+        )}
+      </p>
+      <p className="mt-2 text-sm text-muted">
+        {formatUsd(roi.stockReduced, { compact: true })} less stock on average than the spreadsheet process, fewer lost
+        sales and planner time saved.
+      </p>
+      <Link href="/ops/analytics" className="mt-4 inline-block text-sm font-medium text-steel hover:underline">
+        How it&apos;s calculated →
+      </Link>
+    </BrandCard>
   );
 }
 

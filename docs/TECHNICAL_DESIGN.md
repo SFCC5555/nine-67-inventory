@@ -112,13 +112,19 @@ Thresholds come from `settings` (defaults in brackets).
 | Stock-out date | Day-by-day projection: receipts first, then sales. Open POs arrive on their expected date; overdue ones are pushed by the supplier's average delay (7 days if never late), never before tomorrow. |
 | Lead time | Supplier's real average (order → receipt) once it has 3+ received orders; otherwise the quoted one. |
 | Safety stock | `z × weekly σ × √(lead_time / 7)`, z from service level [95 % → 1.645]. |
-| Reorder quantity | `forecast over (lead_time + review period [30 d]) + safety stock − on_hand − inbound in that window`, raised to MOQ, rounded up to case pack. |
+| Reorder quantity | `forecast over (lead_time + review period [30 d]) + safety stock − on_hand − inbound in that window`, raised to MOQ, rounded up to case pack. When the order is due later, computed as of the order-by date (stock projected for that morning, POs still to come), so quantity, cost and arrival are for that order. |
 | When to order | Order-by date = first day stock (with open POs) runs out or dips below safety stock − lead time. Status: order now / order by date / on order (open POs already cover it) / no need. |
 | Supplier choice | Primary if it arrives before the stock-out date; otherwise the cheapest that does; if none does, the fastest. Trade-off vs. the primary: extra cost, days sooner, units and margin saved. A product has at most one primary (enforced in the DB), not exactly one: with no primary, the same rule runs over its other suppliers and the card says so; with no supplier at all, the quantity is still computed (30-day lead time assumed, no MOQ/case pack) and the card asks to add one. |
 | Priority (USD at risk) | Stock-out: margin lost if nothing changes, until a new order could arrive + review period. Excess: stock on hand beyond 120 days [threshold] of demand, at cost (cash tied up); USD = 25 %/year carrying cost [setting]; units on order shown apart. Late PO: margin lost while waiting (inside the stock-out figure, so not added to totals). Sorted by USD. |
 | **Backtest** | Last 12 months: each real stock-out, its estimated lost margin, and the first day of the unbroken run of days on which the app (with what was known then, including POs open at the time) predicted it. Preventable = warned at least the fastest supplier's lead time ahead. |
 | **Projection** | Next 90 days, same demand, two policies: the client's spreadsheet process (weekly review, 4-week average, quoted lead times, primary only) vs. following the app each day. Orders arrive after the real lead time in both. Difference = margin protected and average stock value reduced. Checked on the sample's hidden demand, not only on our forecast. |
 | **ROI** | Section 1 formula, with assumptions from `settings`. Headline (conservative): margin protected and carrying cost avoided from the 90-day projection, annualized. Upside: the backtest's preventable margin (if every early warning had been acted on). |
+
+Analytics value (`lib/inventory/analytics.ts`, ~3.5 s on 200 products) is stored in `value_snapshots` (one row) and
+reused by Analytics, Today's "Yearly value" card and the agent. Recomputed when missing (an import deletes it), when
+the business date changes, or with "Recalculate". ROI is not stored: it is recomputed from the stored value and the
+current assumptions on every view, live in the calculator. With real data the projection runs on our forecast (the
+only future we have); on the sample it is also checked against the hidden true demand in tests.
 
 ## 6. AI agent ("Ask the data")
 - **Tool calling, not RAG**: data is structured, numbers come from `lib/inventory`, and Claude explains them.
@@ -128,8 +134,10 @@ Thresholds come from `settings` (defaults in brackets).
   (`fallbacks: "default"`). System prompt and tools are identical on every request, so they are cached.
 - **Tools** (`lib/agent/tools.ts`), read-only, zod-validated, pure functions over the same analysis the screens use:
   `get_priority_list`, `find_products` (incl. by supplier), `get_product_detail`, `list_stockout_risks`,
-  `list_excess_stock`, `get_reorder_recommendation`, `get_supplier_performance`. Invalid input or an unknown SKU
-  returns an error result the model can correct. No free-form SQL. (`get_analytics_summary` arrives with step 10.)
+  `list_excess_stock`, `get_reorder_recommendation`, `get_supplier_performance`, `rank_products` (best-sellers /
+  slow movers by units or revenue, same `salesTotals` as the Products "Best-selling" sort). Invalid input or an unknown SKU
+  returns an error result the model can correct. No free-form SQL. `get_analytics_summary` answers ROI and backtest
+  questions from the stored Analytics value.
 - **Prompt** (`lib/agent/prompt.ts`): answer data questions only from tool results (never recompute), app and concept
   questions from a fixed guide to the app, say when the data doesn't answer, can't change anything (points to the
   screen that does), replies in the user's language. Current screen sent with each question ("this product" = the
@@ -204,7 +212,7 @@ Thresholds come from `settings` (defaults in brackets).
 7. Import ✅: Excel workbook import screen, CSV load script, initial data load through the screen.
 8. Today, products list and product detail (recommendation, stock adjustment, admin edit), alert actions ✅.
 9. Ask the data ✅.
-10. Analytics: backtest, projection, ROI.
+10. Analytics: backtest, projection, ROI ✅.
 11. Suppliers screen and Tools hub: data sources, settings, activity log.
 12. Store: catalog, product page, simulated checkout.
 13. Validation: security tests, `/code-review`, mobile pass, check against requirements.
@@ -238,6 +246,12 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-16 | Demand: category seasonality, 56-day seasonless level on in-stock days | The original "28-day average × seasonal factor" counted the season twice and treated stock-out days as low demand |
 | 2026-12-16 | Alternative supplier: cheapest that arrives in time (not fastest) | Paying more for speed only helps if the cheaper one would be late |
 | 2026-12-16 | Excess measured on stock on hand only | Open POs aren't paid yet and can be reduced; counting them flagged 88 of 200 products |
+| 2026-12-17 | Analytics value stored in a one-row table, not recomputed per visit | ~3.5 s to compute; Next's in-memory cache doesn't persist across serverless instances; a stored row is fast, durable and explainable |
+| 2026-12-17 | Projection on our forecast in production | Real data has no hidden "true" demand; the sample's tests check the app also wins on the true demand |
+| 2026-12-17 | ROI calculator recomputes in the browser; only admins save defaults | Live what-if for the buyer; one shared default keeps Today's card consistent |
+| 2026-12-17 | "Order later" quantities computed as of the order-by date | Computed as of today they read "Order 0 … by Feb 17" for products whose open POs cover the near term (found on the top best-seller) |
+| 2026-12-17 | Agent answers link to app screens; only `/ops` paths become links | Shows where the detail lives; model text can't send users to an outside site |
+| 2026-12-17 | Saving ROI defaults takes a before → after confirmation, with "Restore original defaults" | Reviewers likely use the admin account; a slip would change the ROI everyone sees |
 | 2026-12-17 | Agent on the Messages API with our own tool loop, not Managed Agents | Tools need the user's session (RLS); turns are short; no beta dependency; easy to explain |
 | 2026-12-17 | Claude Opus 5.5 at low effort for the agent | Current recommended model; low effort keeps answers to 3–7 s; demo volume makes cost cents |
 | 2026-12-17 | Agent tools are pure functions over the screens' analysis | The agent quotes exactly what the screens show; tools are unit-tested without the API |

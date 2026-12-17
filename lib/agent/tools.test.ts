@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { analyzeInventory, type InventoryAnalysis } from "@/lib/inventory/analyze";
 import { sampleAsInventoryData } from "@/lib/inventory/sample-inventory-data";
+import type { ValueAnalysis } from "@/lib/inventory/analytics";
+import { valueRoi } from "@/lib/inventory/roi";
 import { runTool, toolDefinitions } from "./tools";
 
 let analysis: InventoryAnalysis;
@@ -25,6 +27,8 @@ describe("tool definitions", () => {
       "list_excess_stock",
       "get_reorder_recommendation",
       "get_supplier_performance",
+      "rank_products",
+      "get_analytics_summary",
     ]);
     for (const d of defs) {
       expect(d.input_schema.type).toBe("object");
@@ -102,5 +106,54 @@ describe("runTool", () => {
     const out = runTool(analysis, name, input);
     expect(out.ok).toBe(false);
     if (!out.ok) expect(out.error).toMatch(message);
+  });
+});
+
+describe("rank_products", () => {
+  type Ranked = { products: { sku: string; unitsSold: number; revenue: number }[] };
+  it("ranks active products by units sold, best first, with the same totals as the Products sort", () => {
+    const r = ok("rank_products", { limit: 5 }) as Ranked;
+    expect(r.products).toHaveLength(5);
+    const units = r.products.map((p) => p.unitsSold);
+    expect([...units].sort((x, y) => y - x)).toEqual(units);
+    const top = analysis.bySku.get(r.products[0].sku)!;
+    expect(r.products[0].unitsSold).toBe(top.product.dailyUnits.slice(-90).reduce((s, u) => s + u, 0));
+    const best = Math.max(...analysis.products.filter((p) => p.product.isActive).map((p) => p.product.dailyUnits.slice(-90).reduce((s, u) => s + u, 0)));
+    expect(r.products[0].unitsSold).toBe(best);
+  });
+
+  it("lists the slowest movers by revenue within a category", () => {
+    const cat = analysis.products[0].product.category;
+    const r = ok("rank_products", { by: "revenue", order: "asc", category: cat, limit: 25 }) as Ranked;
+    const revenue = r.products.map((p) => p.revenue);
+    expect([...revenue].sort((x, y) => x - y)).toEqual(revenue);
+    expect(r.products.every((p) => analysis.bySku.get(p.sku)!.product.category === cat)).toBe(true);
+  });
+});
+
+describe("get_analytics_summary", () => {
+  const value = {
+    businessDate: "2026-12-15",
+    backtest: {
+      from: "2025-12-15",
+      summary: { stockouts: 3, stockoutDays: 20, lostMargin: 9_000, warned: 2, avgWarningDays: 30, preventable: 1, preventableMargin: 5_000, preventableDays: 8 },
+      episodes: [{ sku: "GS-014", name: "Photo Frame, Gold", category: "Gifts & Seasonal", start: "2026-11-01", days: 8, lostUnits: 100, lostMargin: 5_000, firstWarning: "2026-09-20", warningDays: 42, preventable: true }],
+    },
+    projection: { days: 90, app: { lostMargin: 1_000, avgInventoryValue: 90_000 }, spreadsheet: { lostMargin: 2_000, avgInventoryValue: 100_000 } },
+  } as ValueAnalysis;
+  const assumptions = { carryingCostRate: 0.25, plannerHoursPerWeek: 10, plannerHourlyCost: 45, appCostPerYear: 30_000 };
+
+  it("returns the ROI, projection and backtest exactly as the Analytics screen computes them", () => {
+    const out = runTool(analysis, "get_analytics_summary", {}, { value: { value, computedAt: "2026-12-17T10:00:00Z", assumptions, roi: valueRoi(value, assumptions) } });
+    if (!out.ok) throw new Error(out.error);
+    const r = out.result as { roi: { benefitPerYear: number; breakdownPerYear: { carryingCostAvoided: number } }; backtestLast12Months: { costliest: unknown[] } };
+    expect(r.roi.benefitPerYear).toBe(Math.round(valueRoi(value, assumptions).headline.benefit));
+    expect(r.roi.breakdownPerYear.carryingCostAvoided).toBe(2_500);
+    expect(r.backtestLast12Months.costliest).toHaveLength(1);
+  });
+
+  it("tells the model when the value isn't available", () => {
+    const out = runTool(analysis, "get_analytics_summary", {});
+    expect(out.ok).toBe(false);
   });
 });

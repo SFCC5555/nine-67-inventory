@@ -121,7 +121,7 @@ export function recommendReorder(input: ReorderInput): Recommendation {
   const noSupplier = input.suppliers.length === 0;
   const primaryTerms = input.suppliers.find((s) => s.isPrimary) ?? null;
 
-  const options = noSupplier ? [buildOption(input, null)] : input.suppliers.map((s) => buildOption(input, s));
+  let options = noSupplier ? [buildOption(input, null)] : input.suppliers.map((s) => buildOption(input, s));
   const primary = options.find((o) => o.isPrimary) ?? null;
   const inTime = (o: SupplierOption) => stockoutDate === null || o.arrivesOn <= stockoutDate;
 
@@ -150,18 +150,36 @@ export function recommendReorder(input: ReorderInput): Recommendation {
   const status: Recommendation["status"] =
     orderBy === null ? "no_need" : orderBy > input.businessDate ? "order_later" : chosen.qty > 0 ? "order_now" : "on_order";
 
+  // Ordering later: quantity, cost and arrival are for an order placed on the order-by date, from the stock
+  // projected for that morning and the POs still to come. Computed as of today they'd be wrong (often 0 units,
+  // because today's stock and POs cover the near term).
+  if (status === "order_later" && orderBy) {
+    const k = daysBetween(input.businessDate, orderBy);
+    const later: ReorderInput = {
+      ...input,
+      businessDate: orderBy,
+      onHand: Math.max(0, base.days[k - 1]?.closing ?? input.onHand),
+      forecast: input.forecast.slice(k),
+      arrivals: input.arrivals.filter((a) => a.date >= orderBy),
+    };
+    const code = chosen.supplierCode;
+    options = noSupplier ? [buildOption(later, null)] : input.suppliers.map((s) => buildOption(later, s));
+    chosen = options.find((o) => o.supplierCode === code) ?? options[0];
+  }
+  const primaryFinal = options.find((o) => o.isPrimary) ?? null;
+
   // Units lost while waiting for the primary that the chosen supplier's earlier delivery would have covered.
   const unitsSavedVersus = (slower: SupplierOption) =>
     base.days.filter((d) => d.date >= chosen.arrivesOn && d.date < slower.arrivesOn).reduce((s, d) => s + d.lost, 0);
 
   const tradeOff =
-    primary && chosen !== primary
+    primaryFinal && chosen.supplierCode !== primaryFinal.supplierCode
       ? {
-          versus: primary.supplierName,
-          extraCost: (chosen.unitCost - primary.unitCost) * chosen.qty,
-          daysSooner: daysBetween(chosen.arrivesOn, primary.arrivesOn),
-          unitsSaved: unitsSavedVersus(primary),
-          marginProtected: unitsSavedVersus(primary) * (input.unitPrice - chosen.unitCost),
+          versus: primaryFinal.supplierName,
+          extraCost: (chosen.unitCost - primaryFinal.unitCost) * chosen.qty,
+          daysSooner: daysBetween(chosen.arrivesOn, primaryFinal.arrivesOn),
+          unitsSaved: unitsSavedVersus(primaryFinal),
+          marginProtected: unitsSavedVersus(primaryFinal) * (input.unitPrice - chosen.unitCost),
         }
       : null;
 

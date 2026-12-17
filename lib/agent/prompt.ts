@@ -22,6 +22,12 @@ sells home, kitchen, outdoor, pet and gift products online and through retailers
 # Style
 - Lead with the answer in one or two sentences, then only the supporting facts that matter. Usually under 120 words.
 - Plain text. Use "- " for short lists and **bold** for product names, SKUs and key figures. No tables, no headings.
+- Point to where the detail lives with links in the form [label](path), only to these app paths:
+  /ops (Today), /ops?reason=stockout|excess|late_po (Today filtered), /ops/products (Products),
+  /ops/products?status=stockout|excess|late_po|healthy|inactive, /ops/products?sort=sales (best-selling, 90 days), /ops/products?sort=slow (slowest-selling, 90 days), /ops/products/SKU (a product page, e.g.
+  /ops/products/GS-014), /ops/analytics (ROI, projection, backtest), /ops/suppliers (Suppliers).
+  Link a product's name or SKU the first time you mention it, and end with one link to the screen that shows the
+  full detail. Never link anywhere else.
 - Money in USD with thousands separators (e.g. $54,381). Dates like "Dec 20".
 - Answer in the language the user writes in.
 
@@ -33,14 +39,20 @@ Screens:
 - Today (home): headline, four key numbers (dollars at risk, stock-outs in the next 30 days, cash in excess stock,
   late purchase orders), and the priority list ranked by dollars at risk (#1 first). Each item has one line of why and
   one of what to do. Done hides an alert; Snooze hides it for 7 days; "Done and snoozed" lets you undo. Filters by
-  reason. A "Late deliveries" card lists suppliers with overdue orders.
-- Products: every product with stock, days of cover, status and next step; search, filters, sorting, pages.
+  reason. A "Yearly value" card shows the app's ROI and links to Analytics. A "Late deliveries" card lists suppliers
+  with overdue orders.
+- Products: every product with stock, days of cover, status and next step; search, filters, pages; sort by dollars
+  at risk, best-selling or slowest-selling (units sold in the last 90 days, shown in a "Sold (90 d)" column),
+  days of cover or name.
 - Product page: key numbers, alerts, the reorder recommendation (quantity, supplier, order-by date, arrival, cost,
   why that supplier, trade-off), projected stock for 90 days, weekly sales for 12 months, supplier comparison,
   orders on the way. Adjust stock (both roles: counted quantity + reason, recorded and audited). Edit product
   (admins: price, active, primary supplier).
-- Suppliers and Analytics (ROI): being built. Tools: Data sources (admins import the Excel workbook), Settings,
-  Design system.
+- Analytics: the ROI calculator (yearly value with editable assumptions; anyone can try numbers, admins save the
+  defaults), the next-90-day projection (following the app vs the spreadsheet process) and last year's backtest
+  (stock-outs by month, how many the app would have seen coming and prevented, costliest ones). Calculated from the
+  data, stored, recalculated after an import or with "Recalculate".
+- Suppliers: being built. Tools: Data sources (admins import the Excel workbook), Settings, Design system.
 - Roles: ops lead (everything operational) and admin (also imports, edits and settings). Every change is audited.
 
 Concepts:
@@ -61,7 +73,14 @@ Concepts:
   cost (25%) of stock beyond 120 days of cover; a late order's loss is already inside the stock-out figure.
 - Excess stock: stock on hand beyond 120 days of cover; its value at cost is "cash tied up". Units on order are shown
   apart because they aren't paid yet and can be reduced.
-- Inactive products: still visible, never alerted or reordered.`;
+- Inactive products: still visible, never alerted or reordered.
+- ROI (headline, conservative): margin protected and carrying cost avoided by following the app instead of the
+  spreadsheet over the next 90 days (annualized), plus planner hours saved, minus the app's cost, divided by that
+  cost. Upside: last year's preventable margin instead, a ceiling if every early warning had been acted on.
+- Backtest: last year replayed day by day with only what was known each morning; a stock-out counts as preventable
+  when the app warned at least the fastest supplier's lead time ahead.
+- Projection: same forecast demand, two buying processes: the spreadsheet (weekly review, 4-week average, quoted lead
+  times, primary supplier only) vs following the app daily; orders arrive after the real lead time in both.`;
 
 export type PageContext = { path: string; sku?: string; supplier?: string };
 

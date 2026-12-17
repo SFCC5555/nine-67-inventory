@@ -12,7 +12,7 @@ import { RowsSkeleton } from "@/components/ui/skeleton";
 import { Table, Td, Th } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
 import { getInventoryAnalysis, type InventoryAnalysisResult } from "@/lib/data/inventory";
-import { addDays, formatDay } from "@/lib/dates";
+import { addDays, formatAhead, formatDay } from "@/lib/dates";
 import { formatCount, formatDays, formatPercent, formatUsd } from "@/lib/format";
 import {
   actionLine,
@@ -79,7 +79,7 @@ async function ProductContent({ params }: Pick<PageProps<"/ops/products/[sku]">,
             />
             <Kpi
               label="Runs out"
-              value={p.projection.stockoutDate ? formatDay(p.projection.stockoutDate, { year: false }) : "Not soon"}
+              value={p.projection.stockoutDate ? formatAhead(p.projection.stockoutDate, businessDate) : "Not soon"}
               hint={p.projection.stockoutDate ? "Counting orders on the way" : "Within the next year"}
               tone={p.projection.stockoutDate ? "stockout" : "ok"}
             />
@@ -135,8 +135,8 @@ async function ProductContent({ params }: Pick<PageProps<"/ops/products/[sku]">,
                 <dl className="tabular grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
                   <Fact label="Quantity" value={`${formatCount(rec.chosen.qty)} units`} />
                   <Fact label="Order cost" value={formatUsd(rec.chosen.orderCost)} />
-                  <Fact label="Order by" value={rec.orderBy ? formatDay(rec.orderBy, { year: false }) : "—"} />
-                  <Fact label="Arrives" value={formatDay(rec.chosen.arrivesOn, { year: false })} />
+                  <Fact label="Order by" value={rec.orderBy ? formatAhead(rec.orderBy, businessDate) : "—"} />
+                  <Fact label="Arrives" value={formatAhead(rec.chosen.arrivesOn, businessDate)} />
                   <Fact
                     label="Lead time"
                     value={`${formatDays(rec.chosen.leadTimeDays)}, ${LEAD_TIME_SOURCE[rec.chosen.leadTimeSource]}`}
@@ -262,7 +262,7 @@ function SupplierComparison({ analysis, sku }: { analysis: InventoryAnalysisResu
                 </Td>
                 <Td>
                   <span className={inTime ? undefined : "text-stockout"}>
-                    {formatDay(o.arrivesOn, { year: false })}
+                    {formatAhead(o.arrivesOn, analysis.businessDate)}
                     {!inTime && " · after it runs out"}
                   </span>
                 </Td>

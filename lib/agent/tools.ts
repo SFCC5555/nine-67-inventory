@@ -13,6 +13,14 @@ import {
   whyLine,
 } from "@/lib/inventory/explain";
 import { weeklyTotals } from "@/lib/inventory/history";
+import { salesTotals } from "@/lib/inventory/sales";
+import type { ValueAnalysis } from "@/lib/inventory/analytics";
+import type { RoiAssumptions, valueRoi } from "@/lib/inventory/roi";
+
+/** What the tools read besides the analysis: the stored Analytics value with its ROI (null if unavailable). */
+export type ToolContext = {
+  value: { value: ValueAnalysis; computedAt: string; assumptions: RoiAssumptions; roi: ReturnType<typeof valueRoi> } | null;
+};
 
 const sku = z.string().trim().min(1).max(40).describe("Product SKU, e.g. GS-014");
 const category = z.string().trim().max(80).describe("Category name, e.g. 'Gifts & Seasonal'");
@@ -57,7 +65,7 @@ function productSummary(p: ProductAnalysis, businessDate: string) {
 type ToolDef<S extends z.ZodType> = {
   description: string;
   input: S;
-  run: (analysis: InventoryAnalysis, input: z.output<S>) => unknown;
+  run: (analysis: InventoryAnalysis, input: z.output<S>, ctx: ToolContext) => unknown;
   /** Short line for the "Data used" list in the panel. */
   label: (input: z.output<S>) => string;
 };
@@ -330,6 +338,95 @@ export const TOOLS = {
     },
     label: ({ supplier }) => (supplier ? `Supplier performance: ${supplier}` : "Supplier performance, all suppliers"),
   }),
+  rank_products: tool({
+    description:
+      "Rank products by units sold or revenue over the last N days (best-sellers first, or slowest movers with " +
+      "order 'asc'), optionally within a category. Active products only. Use for best-seller, top-seller, " +
+      "slow-mover or 'what sells most' questions.",
+    input: z.object({
+      by: z.enum(["units", "revenue"]).default("units"),
+      days: z.number().int().min(7).max(365).default(90).describe("Sales window ending yesterday (data date − 1)"),
+      order: z.enum(["desc", "asc"]).default("desc").describe("desc = best-sellers, asc = slowest movers"),
+      category: category.optional(),
+      limit: z.number().int().min(1).max(25).default(10),
+    }),
+    run: (a, { by, days, order, category: cat, limit }) => {
+      const rows = a.products
+        .filter((p) => p.product.isActive && inCategory(p, cat))
+        .map((p) => ({ p, ...salesTotals(p.product.dailyUnits, p.product.unitPrice, days) }))
+        .sort((x, y) => (order === "desc" ? 1 : -1) * (by === "units" ? y.units - x.units : y.revenue - x.revenue));
+      return {
+        dataAsOf: a.businessDate,
+        window: `last ${days} days`,
+        rankedBy: by,
+        products: rows.slice(0, limit).map(({ p, units, revenue }, i) => ({
+          rank: i + 1,
+          ...productSummary(p, a.businessDate),
+          unitsSold: units,
+          revenue: money(revenue),
+        })),
+        moreInScreen: order === "desc" ? "/ops/products?sort=sales (Best-selling, 90 days)" : "/ops/products?sort=slow (Slowest-selling, 90 days)",
+      };
+    },
+    label: ({ by, days, order, category: cat }) =>
+      `${order === "desc" ? "Best-sellers" : "Slowest movers"} by ${by}, last ${days} days${cat ? `, ${cat}` : ""}`,
+  }),
+  get_analytics_summary: tool({
+    description:
+      "The app's business value (Analytics screen): yearly ROI with its assumptions and breakdown, the next-90-day " +
+      "projection (following the app vs the spreadsheet process) and last year's backtest of stock-outs (how many, " +
+      "margin lost, how many the app would have seen coming and prevented, costliest ones). Use for questions about " +
+      "ROI, value, savings, payback, or how well the app predicts.",
+    input: z.object({}),
+    run: (_a, _input, { value: v }) => {
+      if (!v) throw new ToolError("The Analytics value isn't available right now. Suggest opening the Analytics screen.");
+      const { backtest, projection } = v.value;
+      const s = backtest.summary;
+      return {
+        dataAsOf: v.value.businessDate,
+        calculatedAt: v.computedAt,
+        roi: {
+          returnMultiple: v.roi.headline.roi === null ? null : r1(v.roi.headline.roi),
+          benefitPerYear: money(v.roi.headline.benefit),
+          netPerYear: money(v.roi.headline.net),
+          paybackMonths: v.roi.headline.paybackMonths === null ? null : r1(v.roi.headline.paybackMonths),
+          breakdownPerYear: {
+            marginProtected: money(v.roi.marginProtectedPerYear),
+            carryingCostAvoided: money(v.roi.carryingCostAvoidedPerYear),
+            plannerTimeSaved: money(v.roi.headline.hoursSavedPerYear),
+            appCost: -money(v.assumptions.appCostPerYear),
+          },
+          upsideBenefitPerYear: money(v.roi.upside.benefit),
+          assumptions: v.assumptions,
+          method:
+            "Headline (conservative) = next-90-day projection vs the spreadsheet process, annualized, + carrying cost " +
+            "on the lower average stock + planner hours − app cost. Upside uses last year's preventable margin instead.",
+        },
+        projectionNext90Days: {
+          averageStockValue: { spreadsheet: money(projection.spreadsheet.avgInventoryValue), app: money(projection.app.avgInventoryValue) },
+          marginLost: { spreadsheet: money(projection.spreadsheet.lostMargin), app: money(projection.app.lostMargin) },
+        },
+        backtestLast12Months: {
+          stockouts: s.stockouts,
+          marginLost: money(s.lostMargin),
+          seenComing: s.warned,
+          averageDaysOfWarning: r1(s.avgWarningDays),
+          preventable: s.preventable,
+          preventableMargin: money(s.preventableMargin),
+          costliest: backtest.episodes.slice(0, 5).map((e) => ({
+            sku: e.sku,
+            name: e.name,
+            started: e.start,
+            daysOut: e.days,
+            marginLost: money(e.lostMargin),
+            firstWarning: e.firstWarning,
+            preventable: e.preventable,
+          })),
+        },
+      };
+    },
+    label: () => "Analytics: ROI, projection and backtest",
+  }),
 } satisfies Record<string, ToolDef<z.ZodType>>;
 
 export type ToolName = keyof typeof TOOLS;
@@ -349,6 +446,7 @@ export function runTool(
   analysis: InventoryAnalysis,
   name: string,
   rawInput: unknown,
+  ctx: ToolContext = { value: null },
 ): { ok: true; result: unknown; label: string } | { ok: false; error: string; label: string } {
   const def = (TOOLS as Record<string, ToolDef<z.ZodType>>)[name];
   if (!def) return { ok: false, error: `Unknown tool ${name}.`, label: name };
@@ -358,7 +456,7 @@ export function runTool(
   }
   const label = def.label(parsed.data);
   try {
-    return { ok: true, result: def.run(analysis, parsed.data), label };
+    return { ok: true, result: def.run(analysis, parsed.data, ctx), label };
   } catch (err) {
     if (err instanceof ToolError) return { ok: false, error: err.message, label };
     throw err;

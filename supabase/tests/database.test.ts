@@ -202,6 +202,24 @@ describe("agent_questions", () => {
   });
 });
 
+describe("value_snapshots", () => {
+  const save = (user: string, signedAs = user) =>
+    t.as("authenticated", user,
+      `insert into value_snapshots (business_date, result, computed_by) values ('2026-12-15', '{}', '${signedAs}')`);
+
+  it("lets staff store the analytics result signed as themselves, and everyone on staff read it", async () => {
+    expect((await save(USERS.ops)).ok).toBe(true);
+    const r = await t.as("authenticated", USERS.admin, "select count(*)::int as n from value_snapshots");
+    expect(r.ok && r.rows[0].n).toBe(1);
+  });
+
+  it("refuses a result signed as someone else, and a second row", async () => {
+    expect(isDenied(await save(USERS.ops, USERS.admin))).toBe(true);
+    await save(USERS.ops);
+    await expect(t.db.exec(`insert into value_snapshots (id, business_date, result) values (2, '2026-12-15', '{}')`)).rejects.toThrow();
+  });
+});
+
 describe("anon (not signed in)", () => {
   it.each([
     ["read tables", "select * from products"],

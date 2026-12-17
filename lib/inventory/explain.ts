@@ -1,6 +1,6 @@
 // One short line per alert and per recommendation, written by code from the computed numbers (never by the LLM),
 // so the list reads at a glance and every figure matches the detail page.
-import { formatDay } from "@/lib/dates";
+import { formatAhead, formatDay } from "@/lib/dates";
 import { formatCount, formatDays, formatUsd } from "@/lib/format";
 import type { Alert } from "./priority";
 import type { Recommendation } from "./reorder";
@@ -14,7 +14,7 @@ export const REASON_LABEL: Record<Alert["reason"], string> = {
 export function alertLine(alert: Alert, businessDate: string): string {
   switch (alert.reason) {
     case "stockout": {
-      const when = alert.stockoutDate <= businessDate ? "Out of stock now" : `Runs out ${formatDay(alert.stockoutDate, { year: false })}`;
+      const when = alert.stockoutDate <= businessDate ? "Out of stock now" : `Runs out ${formatAhead(alert.stockoutDate, businessDate)}`;
       return `${when} · about ${formatCount(alert.lostUnits)} units of sales lost before a new order can arrive`;
     }
     case "excess":
@@ -39,10 +39,10 @@ export function recommendationLine(rec: Recommendation, businessDate: string): s
   const { chosen } = rec;
   switch (rec.status) {
     case "order_now":
-      return `Order ${formatCount(chosen.qty)} from ${chosen.supplierName} today · arrives ${formatDay(chosen.arrivesOn, { year: false })}`;
+      return `Order ${formatCount(chosen.qty)} from ${chosen.supplierName} today · arrives ${formatAhead(chosen.arrivesOn, businessDate)}`;
     case "order_later":
       return rec.orderBy
-        ? `Order ${formatCount(chosen.qty)} from ${chosen.supplierName} by ${formatDay(rec.orderBy, { year: false })}`
+        ? `Order ${formatCount(chosen.qty)} from ${chosen.supplierName} by ${formatAhead(rec.orderBy, businessDate)}`
         : "No order needed yet";
     case "on_order":
       return "Already on order · follow up with the supplier on the delivery date";

@@ -15,7 +15,7 @@ const REASONS: [string, string][] = [
 ];
 
 const selectClass =
-  "min-h-11 rounded-lg border border-line bg-surface px-3 text-base font-normal text-ink hover:border-steel";
+  "ui-select min-h-11 rounded-lg border border-line bg-surface px-3 text-base font-normal text-ink hover:border-steel";
 
 type Supplier = { code: string; name: string; isPrimary: boolean };
 

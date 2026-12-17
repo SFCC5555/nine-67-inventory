@@ -45,8 +45,8 @@ describe("recommendReorder", () => {
     // 100 units last 10 days (stock-out Dec 25); primary takes 7 days, so order by Dec 18.
     const rec = recommendReorder(input({ suppliers: [terms("P", { isPrimary: true, quotedLeadTimeDays: 7 })] }));
     expect(rec).toMatchObject({ status: "order_later", orderBy: "2026-12-18", why: "primary_in_time", stockoutDate: "2026-12-25", tradeOff: null });
-    // Cover 7 + 30 days = 370 units, minus 100 on hand.
-    expect(rec.chosen).toMatchObject({ supplierCode: "P", qty: 270, arrivesOn: "2026-12-22" });
+    // Ordered on Dec 18 with 70 left that morning: cover 7 + 30 days = 370 units, minus 70; arrives Dec 25.
+    expect(rec.chosen).toMatchObject({ supplierCode: "P", qty: 300, arrivesOn: "2026-12-25", orderCost: 3000 });
   });
 
   it("switches to the cheapest supplier that arrives in time, and explains the trade-off", () => {
@@ -59,8 +59,9 @@ describe("recommendReorder", () => {
     }));
     expect(rec.why).toBe("cheapest_in_time");
     expect(rec.chosen?.supplierCode).toBe("FAST-OK");
-    // 9 + 30 days = 390 − 100 = 290 units at +$3 each; arrives 31 days sooner.
-    expect(rec.tradeOff).toMatchObject({ versus: "SLOW-PRIMARY", extraCost: 870, daysSooner: 31 });
+    // Ordered by Dec 16 (90 left): 9 + 30 days = 390 − 90 = 300 units at +$3 each; arrives 31 days sooner.
+    expect(rec).toMatchObject({ status: "order_later", orderBy: "2026-12-16" });
+    expect(rec.tradeOff).toMatchObject({ versus: "SLOW-PRIMARY", extraCost: 900, daysSooner: 31 });
     expect(rec.tradeOff!.unitsSaved).toBeGreaterThan(0);
     expect(rec.tradeOff!.marginProtected).toBeCloseTo(rec.tradeOff!.unitsSaved * (25 - 11));
   });
@@ -88,6 +89,8 @@ describe("recommendReorder", () => {
     }));
     // 800 units last 80 days: order 7 days before running out.
     expect(rec).toMatchObject({ status: "order_later", stockoutDate: "2027-03-05", orderBy: "2027-02-26" });
+    // Not "order 0": the quantity is for the order-by date (70 left then, the PO already received).
+    expect(rec.chosen).toMatchObject({ qty: 300, arrivesOn: "2027-03-05" });
   });
 
   it("says order now when the deadline is today or past", () => {
@@ -138,6 +141,15 @@ describe("on the sample data", () => {
         expect(option.qty).toBeGreaterThanOrEqual(t.moq);
         expect(option.qty % t.casePack).toBe(0);
       }
+    }
+  });
+
+  it("never says 'order 0 later': a future order has a quantity and arrives after the order-by date", () => {
+    const later = recs.filter((r) => r.rec.status === "order_later");
+    expect(later.length).toBeGreaterThan(0);
+    for (const { rec } of later) {
+      expect(rec.chosen.qty).toBeGreaterThan(0);
+      expect(rec.chosen.arrivesOn > rec.orderBy!).toBe(true);
     }
   });
 

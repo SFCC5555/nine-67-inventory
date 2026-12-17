@@ -82,7 +82,7 @@ function Select({ label, value, onChange, options }: { label: string; value: str
   return (
     <label className="flex flex-col gap-1.5 text-sm font-medium">
       {label}
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={fieldClass}>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={`ui-select ${fieldClass}`}>
         {options.map(([v, text]) => (
           <option key={v} value={v}>
             {text}

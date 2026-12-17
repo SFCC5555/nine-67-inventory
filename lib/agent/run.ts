@@ -5,7 +5,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import type { InventoryAnalysis } from "@/lib/inventory/analyze";
 import { SYSTEM_PROMPT } from "./prompt";
-import { runTool, toolDefinitions } from "./tools";
+import { runTool, toolDefinitions, type ToolContext } from "./tools";
 
 export const AGENT_MODEL = "claude-opus-5-5";
 // A question rarely needs more than 2–3 tool rounds; the cap stops a runaway loop from spending credits.
@@ -28,6 +28,7 @@ export async function runAgent(
   analysis: InventoryAnalysis,
   userText: string,
   emit: (event: AgentEvent) => void,
+  ctx: ToolContext = { value: null },
 ): Promise<{ status: "answered" | "refused" | "failed"; tools: string[] }> {
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: userText }];
   const toolsUsed: string[] = [];
@@ -61,7 +62,7 @@ export async function runAgent(
     // Keep the assistant turn exactly as returned (thinking blocks included), then answer every call in one message.
     messages.push({ role: "assistant", content: message.content });
     const results: Anthropic.Beta.BetaToolResultBlockParam[] = calls.map((call) => {
-      const out = runTool(analysis, call.name, call.input);
+      const out = runTool(analysis, call.name, call.input, ctx);
       toolsUsed.push(out.label);
       emit({ type: "tool", label: out.label, ok: out.ok });
       return out.ok

@@ -104,7 +104,10 @@ export async function loadInventoryData(supabase: SupabaseClient): Promise<Inven
   };
 }
 
+/** The raw data (once per request): the analysis and the Analytics value both start from it. */
+export const getInventoryData = cache(async () => loadInventoryData(await createClient()));
+
 /** The analysis every ops screen reads (once per request). */
-export const getInventoryAnalysis = cache(async () => analyzeInventory(await loadInventoryData(await createClient())));
+export const getInventoryAnalysis = cache(async () => analyzeInventory(await getInventoryData()));
 
 export type InventoryAnalysisResult = Awaited<ReturnType<typeof getInventoryAnalysis>>;

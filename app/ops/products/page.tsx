@@ -17,6 +17,7 @@ import { getInventoryAnalysis } from "@/lib/data/inventory";
 import { formatCount, formatDays, formatUsd } from "@/lib/format";
 import { actionLine, productStatus, recommendationLine, type ProductStatus } from "@/lib/inventory/explain";
 import { ProductFilters } from "./product-filters";
+import { salesTotals } from "@/lib/inventory/sales";
 import { STATUS_LABEL, STATUS_TONE } from "./status";
 
 export const metadata: Metadata = { title: "Products" };
@@ -25,6 +26,8 @@ const PAGE_SIZE = 25;
 const STATUSES = ["all", "stockout", "late_po", "excess", "healthy", "inactive"] as const;
 const SORTS = {
   risk: "Dollars at risk",
+  sales: "Best-selling (90 days)",
+  slow: "Slowest-selling (90 days)",
   cover: "Days of cover",
   name: "Name",
 } as const;
@@ -56,11 +59,12 @@ async function ProductsContent({ searchParams }: Pick<PageProps<"/ops/products">
   const q = String(params.q ?? "").trim();
   const category = String(params.category ?? "");
   const status = STATUSES.includes(params.status as (typeof STATUSES)[number]) ? String(params.status) : "all";
-  const sort: Sort = params.sort === "cover" || params.sort === "name" ? params.sort : "risk";
+  const sort: Sort = typeof params.sort === "string" && Object.hasOwn(SORTS, params.sort) ? (params.sort as Sort) : "risk";
+  const bySales = sort === "sales" || sort === "slow";
   const categories = [...new Set(analysis.products.map((p) => p.product.category))].sort();
 
   const rows = analysis.products
-    .map((p) => ({ p, ...productStatus(p.alerts, p.product.isActive) }))
+    .map((p) => ({ p, sold: salesTotals(p.product.dailyUnits, p.product.unitPrice).units, ...productStatus(p.alerts, p.product.isActive) }))
     .filter(({ p }) => !q || `${p.product.sku} ${p.product.name}`.toLowerCase().includes(q.toLowerCase()))
     .filter(({ p }) => !category || p.product.category === category)
     .filter((r) => status === "all" || r.status === status)
@@ -69,6 +73,10 @@ async function ProductsContent({ searchParams }: Pick<PageProps<"/ops/products">
         ? a.p.product.name.localeCompare(b.p.product.name)
         : sort === "cover"
           ? a.p.coverDays - b.p.coverDays
+          : sort === "sales"
+            ? b.sold - a.sold
+            : sort === "slow"
+              ? a.sold - b.sold
           : b.usdAtRisk - a.usdAtRisk || a.p.coverDays - b.p.coverDays,
     );
 
@@ -121,6 +129,7 @@ async function ProductsContent({ searchParams }: Pick<PageProps<"/ops/products">
                   </Th>
                   <Th stickyLeft="left-28">Product</Th>
                   <Th className="hidden xl:table-cell">Category</Th>
+                  {bySales && <Th numeric>Sold (90 d)</Th>}
                   <Th numeric>In stock</Th>
                   <Th numeric>Cover</Th>
                   <Th>Status</Th>
@@ -129,7 +138,7 @@ async function ProductsContent({ searchParams }: Pick<PageProps<"/ops/products">
                 </tr>
               </thead>
               <tbody>
-                {shown.map(({ p, status: st, usdAtRisk }) => (
+                {shown.map(({ p, sold, status: st, usdAtRisk }) => (
                   <tr key={p.product.sku} className="group hover:bg-canvas">
                     <Td stickyLeft="left-0" className="w-28 min-w-28">
                       <span className="font-mono text-sm">{p.product.sku}</span>
@@ -148,6 +157,7 @@ async function ProductsContent({ searchParams }: Pick<PageProps<"/ops/products">
                         {p.product.category}
                       </span>
                     </Td>
+                    {bySales && <Td numeric className="font-semibold">{formatCount(sold)}</Td>}
                     <Td numeric>{formatCount(p.product.onHand)}</Td>
                     <Td numeric>{coverText(p.coverDays)}</Td>
                     <Td>
@@ -165,7 +175,7 @@ async function ProductsContent({ searchParams }: Pick<PageProps<"/ops/products">
 
           {/* Phones: one card per product */}
           <ul className="flex flex-col gap-2 md:hidden">
-            {shown.map(({ p, status: st, usdAtRisk }) => (
+            {shown.map(({ p, sold, status: st, usdAtRisk }) => (
               <li key={p.product.sku}>
                 <Link href={`/ops/products/${p.product.sku}`} className="block">
                   <Card className="flex flex-col gap-2 p-4 transition-colors hover:border-steel">
@@ -181,6 +191,7 @@ async function ProductsContent({ searchParams }: Pick<PageProps<"/ops/products">
                       <Badge tone={STATUS_TONE[st]}>{STATUS_LABEL[st]}</Badge>
                     </div>
                     <div className="tabular flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                      {bySales && <span className="font-semibold">{formatCount(sold)} sold in 90 days</span>}
                       <span>{formatCount(p.product.onHand)} in stock</span>
                       <span>{coverText(p.coverDays)} of cover</span>
                       {usdAtRisk > 0 && (

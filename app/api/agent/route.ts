@@ -6,8 +6,8 @@ import { z } from "zod";
 import { userMessage } from "@/lib/agent/prompt";
 import { runAgent, type AgentEvent } from "@/lib/agent/run";
 import { getCurrentUser } from "@/lib/auth";
-import { loadInventoryData } from "@/lib/data/inventory";
-import { analyzeInventory } from "@/lib/inventory/analyze";
+import { getInventoryAnalysis } from "@/lib/data/inventory";
+import { getValueSummary } from "@/lib/data/value";
 import { createClient } from "@/lib/supabase/server";
 
 const HOURLY_LIMIT = 30;
@@ -50,7 +50,8 @@ export async function POST(request: Request) {
     .single();
   if (insertError || !row) return json(500, "Could not start the question. Try again.");
 
-  const analysis = analyzeInventory(await loadInventoryData(supabase));
+  // The Analytics value is stored, so this is normally one extra row; without it the ROI tool says it's unavailable.
+  const [analysis, value] = await Promise.all([getInventoryAnalysis(), getValueSummary().catch(() => null)]);
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
       const emit = (event: AgentEvent) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
       let outcome: { status: "answered" | "refused" | "failed"; tools: string[] } = { status: "failed", tools: [] };
       try {
-        outcome = await runAgent(analysis, userMessage(question, page, history), emit);
+        outcome = await runAgent(analysis, userMessage(question, page, history), emit, { value });
       } catch (err) {
         emit({ type: "error", message: errorMessage(err) });
         console.error("agent error", err instanceof Anthropic.APIError ? `${err.status} ${err.message}` : err);
