@@ -90,3 +90,11 @@ export const ActivityIcon = () => (
     <path d="M12 8v4l2.5 2.5" />
   </Icon>
 );
+
+export const StoreIcon = () => (
+  <Icon>
+    {/* Shopping bag */}
+    <path d="M5 8h14l-1 12H6z" />
+    <path d="M9 10V7a3 3 0 0 1 6 0v3" />
+  </Icon>
+);

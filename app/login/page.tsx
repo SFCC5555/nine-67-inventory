@@ -1,5 +1,6 @@
 // Staff sign-in for 9-inventory. Accounts are invite-only (no public sign-up).
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { BoxMark } from "@/components/brand/logos";
 import { Card } from "@/components/ui/card";
@@ -24,6 +25,9 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </Suspense>
         </Card>
         <p className="text-center text-xs text-muted">No sign-up: accounts are invite-only to keep the data protected.</p>
+        <Link href="/shop" className="mx-auto text-sm font-medium text-steel hover:underline">
+          ← Back to 9-shop
+        </Link>
       </div>
     </main>
   );

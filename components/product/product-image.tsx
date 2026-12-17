@@ -70,16 +70,31 @@ export function CategoryIcon({ category, className }: { category: string; classN
 }
 
 /** The photo slot (detail and store): category icon, product name and category until there is a real photo. */
-export function ProductImage({ name, category, className }: { name: string; category: string; className?: string }) {
+export function ProductImage({
+  name,
+  category,
+  compact = false,
+  className,
+}: {
+  name: string;
+  category: string;
+  /** Icon only, for cards that already show the name (store catalog). */
+  compact?: boolean;
+  className?: string;
+}) {
   return (
     <div
       role="img"
       aria-label={`${name} (no photo yet)`}
       className={cn("flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-xl bg-steel-soft p-6 text-center text-steel", className)}
     >
-      <Glyph className="size-16">{ICONS[category] ?? BOX}</Glyph>
-      <span className="text-sm font-medium text-ink">{name}</span>
-      <span className="font-mono text-[11px] tracking-[0.08em] text-muted uppercase">{category}</span>
+      <Glyph className={compact ? "size-12" : "size-16"}>{ICONS[category] ?? BOX}</Glyph>
+      {!compact && (
+        <>
+          <span className="text-sm font-medium text-ink">{name}</span>
+          <span className="font-mono text-[11px] tracking-[0.08em] text-muted uppercase">{category}</span>
+        </>
+      )}
     </div>
   );
 }

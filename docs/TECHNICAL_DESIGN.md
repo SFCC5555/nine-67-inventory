@@ -42,7 +42,8 @@ Mobile-first. Two areas with clearly different visual identity, so it is always 
 |---|---|---|
 | `/` | all | Redirects to `/ops` (to `/login` without a session). |
 | `/shop` | public | Demo store catalog: price and availability band (In stock / Low / Out). |
-| `/shop/[sku]` | public | Store product page; "Place demo order" (simulated, no payment data asked). Each order lowers stock and shows up in Ops. |
+| `/shop/[sku]` | public | Store product page: quantity and "Add to bag". |
+| `/shop/bag` | public | The bag (kept in the browser): quantities, remove, "Place demo order" as one order (simulated, no payment data asked). Each order lowers stock and shows up in Ops. |
 | `/login` | all | Email + password (invite-only, no sign-up). |
 | `/ops` **Today** | ops_lead, admin | Headline sentence and "Data as of" date, KPI strip (USD at risk, stock-outs in next 30 days, cash in excess stock, late POs), priority list ranked by USD at risk and numbered (#1, #2…), one-line reason + one-line action, filter by reason (stock-out / excess / late supplier), "Show 15 more", actions: open, done, snooze 7 days, undo ("Done and snoozed" view). Late deliveries card per supplier. ("New since yesterday" badge: not built, see decision log.) |
 | `/ops/products` | ops_lead, admin | All products: search (as you type), filter by category/status (incl. inactive), sort by USD at risk, cover or name; filters apply instantly and live in the URL; 25 per page. Desktop table with SKU and product columns pinned and the header sticky; cards on phones. |
@@ -180,7 +181,7 @@ only future we have); on the sample it is also checked against the hidden true d
 | Secrets | Claude key and Supabase secret key only on the server (`lib/supabase/server.ts`). |
 | RLS + GRANTs | RLS on every table. `authenticated` reads ops tables; writes only where the role allows (admin: settings, imports, master data edits; both: alert_actions, stock_adjustments). `anon` has no table access; the store goes through server code. |
 | Input validation | zod on every server action, route and agent tool. |
-| Rate limiting | `/api/ask` per user, login, import and store checkout per IP. |
+| Rate limiting | Agent: 30 questions an hour per user. Store checkout: at most 10 units per product and 20 orders a minute across the store (counted in the database, so it works on serverless); login by Supabase Auth. |
 | Race conditions | Store orders and stock adjustments change stock in one SQL transaction with a guard; unique constraints for alert actions and imports. |
 | Idempotency | Imports upsert by natural key; store orders carry an idempotency key (double click = one order). |
 | Timeouts | Claude calls with a timeout and a maximum number of tool rounds; within Vercel function limits. |
@@ -216,7 +217,7 @@ only future we have); on the sample it is also checked against the hidden true d
 9. Ask the data ✅.
 10. Analytics: backtest, projection, ROI ✅.
 11. Suppliers screen ✅ and Tools hub: data sources ✅, settings ✅, activity log ✅.
-12. Store: catalog, product page, simulated checkout.
+12. Store: catalog, product page, simulated checkout ✅.
 13. Validation: security tests, `/code-review`, mobile pass, check against requirements.
 14. Deploy (Vercel connected from the start; final env check) and README.
 
@@ -251,6 +252,8 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-17 | Analytics value stored in a one-row table, not recomputed per visit | ~3.5 s to compute; Next's in-memory cache doesn't persist across serverless instances; a stored row is fast, durable and explainable |
 | 2026-12-17 | Projection on our forecast in production | Real data has no hidden "true" demand; the sample's tests check the app also wins on the true demand |
 | 2026-12-17 | ROI calculator recomputes in the browser; only admins save defaults | Live what-if for the buyer; one shared default keeps Today's card consistent |
+| 2026-12-17 | Store reads with the secret key on the server and returns only name, category, price and an availability band ("only N left" when ≤ 10) | Shoppers have no session; costs, suppliers and exact stock never leave the server. Available products listed first |
+| 2026-12-17 | Store checkout throttled globally (20 orders a minute) instead of per IP | No IP stored; a database count works on serverless and is enough to stop a script from draining stock. Demo reset undoes any orders |
 | 2026-12-17 | Reset demo = `reset_demo()` (definer, admin only) + re-import of the sample CSVs | App roles can't delete on purpose, so one audited function clears alert decisions, stock adjustments and store orders and restores default settings; the importer (upserts) restores stock, prices, terms, sales and POs. CSVs shipped with the route via `outputFileTracingIncludes`. Audit log kept |
 | 2026-12-17 | Removed the Recalculate button | Every in-app data or settings change already marks the stored value stale, and a logic version recomputes it after a code change; a manual button only raised "do I need to press this?" |
 | 2026-12-17 | Data sources and Settings visible to ops leads; only admins import or save | The ops lead can check where the data comes from and which settings are in use; they can preview a settings change (nothing saved) and ask an admin. Server actions and RLS still enforce the role |

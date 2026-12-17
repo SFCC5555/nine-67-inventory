@@ -66,6 +66,10 @@ Screens:
   read-only: who changed what and when — settings, stock adjustments, alert done/snooze/reopen, catalog and supplier
   terms edits, imports; written by the database, filters by type and by person), Design system.
   You can't read the activity log; for "who changed X?" point to [Activity log](/ops/tools/activity).
+- Demo store (9-shop, /shop, public, opened from the sidebar): a stand-in for the client's web store. A demo order
+  lowers stock and adds a web sale on the data date, so Today, the product page and Analytics change. Orders show in
+  the Activity log as "Store order". Shoppers add products to a bag and place one order (up to 10 units per
+  product, no payment).
 - [Settings] in each message holds the values in use now; quote those, not defaults.
 - Roles: ops lead (everything operational) and admin (also imports, edits and settings). Every change is audited.
 

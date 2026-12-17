@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ActivityIcon, DataSourcesIcon, DesignSystemIcon, SettingsIcon } from "@/components/nav/nav-icons";
+import { ActivityIcon, DataSourcesIcon, DesignSystemIcon, SettingsIcon, StoreIcon } from "@/components/nav/nav-icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { RowsSkeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
@@ -22,6 +22,12 @@ const TOOLS = [
     title: "Activity log",
     description: "Who changed what and when: settings, stock, alerts, catalog and imports.",
     Icon: ActivityIcon,
+  },
+  {
+    href: "/shop",
+    title: "Demo store",
+    description: "9-shop, a stand-in for the client's web store: a demo order lowers stock and shows up here.",
+    Icon: StoreIcon,
   },
   {
     href: "/ops/tools/design",
