@@ -17,7 +17,7 @@ type TabCheck = { dataset: Dataset; sheet: string; rowsJson: string; validRows: 
 type Checked = { fileName: string; tabs: Partial<Record<Dataset, TabCheck>>; ignored: string[] };
 type TabStatus = "waiting" | "importing" | { summary: ImportSummary } | { error: string };
 
-export function ImportPanel() {
+export function ImportPanel({ canImport }: { canImport: boolean }) {
   const toast = useToast();
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -98,7 +98,7 @@ export function ImportPanel() {
 
       <div className="flex flex-wrap gap-2">
         <label
-          className={`${buttonClasses({ variant: "primary" })} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-steel ${reading || importing ? "pointer-events-none opacity-60" : ""}`}
+          className={`${buttonClasses({ variant: "primary" })} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-steel ${reading || importing || !canImport ? "pointer-events-none opacity-50" : ""}`}
         >
           {reading ? (
             <>
@@ -111,7 +111,7 @@ export function ImportPanel() {
             type="file"
             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="sr-only"
-            disabled={reading || importing}
+            disabled={reading || importing || !canImport}
             onChange={(e) => {
               void onFile(e.target.files?.[0]);
               e.target.value = ""; // allow choosing the same file again
@@ -125,6 +125,12 @@ export function ImportPanel() {
           Sample data file
         </a>
       </div>
+      {/* Visible text, not a tooltip: phones can't hover a disabled button. */}
+      {!canImport && (
+        <p className="text-sm text-muted">
+          Only admins can import data. You can still download the template and the sample file.
+        </p>
+      )}
 
       {problem && (
         <p role="alert" className="rounded-lg border border-stockout px-3 py-2 text-sm text-stockout">

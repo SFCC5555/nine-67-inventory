@@ -122,7 +122,7 @@ Thresholds come from `settings` (defaults in brackets).
 
 Analytics value (`lib/inventory/analytics.ts`, ~3.5 s on 200 products) is stored in `value_snapshots` (one row) and
 reused by Analytics, Today's "Yearly value" card and the agent. Recomputed when missing (an import deletes it), when
-the business date changes, or with "Recalculate". ROI is not stored: it is recomputed from the stored value and the
+the business date changes, or the calculation code changes (a logic version stored with it); no manual button. ROI is not stored: it is recomputed from the stored value and the
 current assumptions on every view, live in the calculator. With real data the projection runs on our forecast (the
 only future we have); on the sample it is also checked against the hidden true demand in tests.
 
@@ -213,7 +213,7 @@ only future we have); on the sample it is also checked against the hidden true d
 8. Today, products list and product detail (recommendation, stock adjustment, admin edit), alert actions ✅.
 9. Ask the data ✅.
 10. Analytics: backtest, projection, ROI ✅.
-11. Suppliers screen ✅ and Tools hub: data sources, settings, activity log.
+11. Suppliers screen ✅ and Tools hub: data sources ✅, settings ✅, activity log ✅.
 12. Store: catalog, product page, simulated checkout.
 13. Validation: security tests, `/code-review`, mobile pass, check against requirements.
 14. Deploy (Vercel connected from the start; final env check) and README.
@@ -249,6 +249,9 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-17 | Analytics value stored in a one-row table, not recomputed per visit | ~3.5 s to compute; Next's in-memory cache doesn't persist across serverless instances; a stored row is fast, durable and explainable |
 | 2026-12-17 | Projection on our forecast in production | Real data has no hidden "true" demand; the sample's tests check the app also wins on the true demand |
 | 2026-12-17 | ROI calculator recomputes in the browser; only admins save defaults | Live what-if for the buyer; one shared default keeps Today's card consistent |
+| 2026-12-17 | Removed the Recalculate button | Every in-app data or settings change already marks the stored value stale, and a logic version recomputes it after a code change; a manual button only raised "do I need to press this?" |
+| 2026-12-17 | Data sources and Settings visible to ops leads; only admins import or save | The ops lead can check where the data comes from and which settings are in use; they can preview a settings change (nothing saved) and ask an admin. Server actions and RLS still enforce the role |
+| 2026-12-17 | Activity log reads audit_log for both roles, one plain sentence per row | Audit rows are raw before/after JSON; a pure, tested function turns them into "who changed what" with links. Read-only, filtered in SQL, latest 100 |
 | 2026-12-17 | Settings saved after a before/after impact preview on the real data | A service level or threshold changes every screen; the admin sees alerts, risk and orders before committing |
 | 2026-12-17 | Data date not editable in Settings | It is the last day of sales in the data; editing it alone would misalign history and forecasts |
 | 2026-12-17 | Agent gets the settings in use with each question | Its guide no longer hardcodes 95% / 30 / 120 days, so explanations stay right after a change |

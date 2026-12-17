@@ -44,6 +44,8 @@ export async function adjustStock(raw: z.input<typeof adjustInput>): Promise<Act
   });
   if (error) return { ok: false, error: ADJUST_ERRORS[error.message] ?? "Could not save. Try again." };
 
+  // Stock on hand feeds the Analytics projection: recompute it on the next visit.
+  await supabase.from("value_snapshots").delete().eq("id", 1);
   refresh();
   const delta = Number((data as { delta: number }).delta);
   return { ok: true, message: `Stock set to ${countedQty.toLocaleString("en-US")} (${delta > 0 ? "+" : ""}${delta.toLocaleString("en-US")}).` };
@@ -79,6 +81,8 @@ export async function editProduct(raw: z.input<typeof editInput>): Promise<Actio
     }
   }
 
+  // Price, active status and primary supplier feed Analytics: recompute it on the next visit.
+  await supabase.from("value_snapshots").delete().eq("id", 1);
   refresh();
   return { ok: true, message: `${sku} saved.` };
 }

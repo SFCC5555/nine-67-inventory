@@ -1,24 +1,12 @@
 "use server";
-// Analytics actions: recompute the stored value (any staff member) and save the ROI assumptions as the
-// defaults everyone sees (admins only; RLS also allows only admins to update settings).
+// Analytics actions: save the ROI assumptions as the defaults everyone sees (admins only; RLS also allows only
+// admins to update settings). The stored value recomputes itself, see lib/data/value.ts.
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { requireAdmin, requireUser } from "@/lib/auth";
-import { computeAndStoreValue } from "@/lib/data/value";
+import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export type ActionResult = { ok: true; message: string } | { ok: false; error: string };
-
-export async function recalculateValue(): Promise<ActionResult> {
-  await requireUser();
-  try {
-    await computeAndStoreValue();
-    refresh();
-    return { ok: true, message: "Analytics recalculated from the current data." };
-  } catch {
-    return { ok: false, error: "Could not recalculate. Try again." };
-  }
-}
 
 // Same limits as the database checks, so a bad value gets a clear message instead of a database error.
 const assumptions = z.object({

@@ -14,7 +14,6 @@ import { getValueSummary } from "@/lib/data/value";
 import { formatDay } from "@/lib/dates";
 import { formatCount, formatDays, formatPercent, formatUsd } from "@/lib/format";
 import { BacktestChart } from "./backtest-chart";
-import { RecalculateButton } from "./recalculate-button";
 import { RoiCalculator } from "./roi-calculator";
 
 export const metadata: Metadata = { title: "Analytics" };
@@ -144,13 +143,10 @@ async function Content() {
         </p>
       </Card>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
-        <p>
+      <p className="text-sm text-muted">
           Calculated {new Date(computedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" })} ·
-          data as of {formatDay(value.businessDate)}. Recalculated automatically after an import.
-        </p>
-        <RecalculateButton />
-      </div>
+          data as of {formatDay(value.businessDate)}. Updates by itself whenever the data or settings change.
+      </p>
     </>
   );
 }

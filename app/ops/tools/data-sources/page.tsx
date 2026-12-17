@@ -1,4 +1,5 @@
-// Data sources: the admin uploads the client's Excel workbook and sees the import history. Admin only.
+// Data sources: everyone sees where the data comes from and the import history; only admins upload (the
+// server action checks the role again, and RLS only lets admins write).
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LocalTime } from "@/components/local-time";
@@ -7,7 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { RowsSkeleton } from "@/components/ui/skeleton";
 import { Table, Td, Th } from "@/components/ui/table";
-import { requireAdmin } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { DATASET_INFO } from "@/lib/import/catalog";
 import type { Dataset } from "@/lib/import/datasets";
 import { formatCount } from "@/lib/format";
@@ -33,10 +34,10 @@ export default function DataSourcesPage() {
 }
 
 async function Content() {
-  await requireAdmin();
+  const user = await requireUser();
   return (
     <>
-      <ImportPanel />
+      <ImportPanel canImport={user.role === "admin"} />
       <section aria-labelledby="history-title" className="flex flex-col gap-3">
         <h2 id="history-title" className="text-lg font-semibold">
           Import history

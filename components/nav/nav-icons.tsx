@@ -81,3 +81,12 @@ export const DesignSystemIcon = () => (
     <circle cx="14.6" cy="7.6" r="1.1" />
   </Icon>
 );
+
+export const ActivityIcon = () => (
+  <Icon>
+    {/* Clock with a history arrow */}
+    <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+    <path d="M4 4.5v3.5h3.5" />
+    <path d="M12 8v4l2.5 2.5" />
+  </Icon>
+);

@@ -31,7 +31,7 @@ type Draft = { serviceLevel: number; reviewDays: string; excessDays: string };
 const toDraft = (s: PlanningSettings): Draft => ({ serviceLevel: s.serviceLevel, reviewDays: String(s.reviewDays), excessDays: String(s.excessDays) });
 const fromDraft = (d: Draft): PlanningSettings => ({ serviceLevel: d.serviceLevel, reviewDays: Number(d.reviewDays), excessDays: Number(d.excessDays) });
 
-export function SettingsForm({ saved }: { saved: PlanningSettings }) {
+export function SettingsForm({ saved, canSave }: { saved: PlanningSettings; canSave: boolean }) {
   const toast = useToast();
   const [draft, setDraft] = useState(() => toDraft(saved));
   const [impact, setImpact] = useState<{ before: ImpactSummary; after: ImpactSummary } | null>(null);
@@ -61,6 +61,11 @@ export function SettingsForm({ saved }: { saved: PlanningSettings }) {
 
   return (
     <form className="flex flex-col gap-5" onSubmit={(e) => e.preventDefault()}>
+      {!canSave && (
+        <p className="rounded-lg bg-canvas px-3 py-2 text-sm text-muted">
+          Only admins can change these settings. You can try other values and preview their impact; nothing is saved.
+        </p>
+      )}
       <div className="grid gap-5 md:grid-cols-3">
         <div className="flex flex-col gap-1.5">
           <label className="flex flex-col gap-1.5 text-sm font-medium">
@@ -117,7 +122,7 @@ export function SettingsForm({ saved }: { saved: PlanningSettings }) {
 
       {impact && (
         <div role="alertdialog" aria-label="Confirm new settings" className="flex flex-col gap-3 rounded-lg border border-excess bg-excess-soft p-4 text-sm">
-          <p className="font-semibold">Apply these settings for everyone?</p>
+          <p className="font-semibold">{canSave ? "Apply these settings for everyone?" : "What these settings would change"}</p>
           <table className="tabular w-full max-w-lg text-left">
             <thead className="text-xs text-muted">
               <tr>
@@ -141,15 +146,18 @@ export function SettingsForm({ saved }: { saved: PlanningSettings }) {
             </tbody>
           </table>
           <p className="text-muted">
-            Today, Products, recommendations, Analytics and the agent will all use the new values. The change is recorded
-            in the activity log.
+            {canSave
+              ? "Today, Products, recommendations, Analytics and the agent will all use the new values. The change is recorded in the activity log."
+              : "This is a preview only; nothing was changed. Ask an admin to apply these values if they make sense."}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={save} disabled={pending}>
-              {pending ? "Saving…" : "Confirm and save"}
-            </Button>
-            <Button variant="secondary" onClick={() => setImpact(null)} disabled={pending}>
-              Cancel
+            {canSave && (
+              <Button onClick={save} disabled={pending}>
+                {pending ? "Saving…" : "Confirm and save"}
+              </Button>
+            )}
+            <Button variant="secondary" onClick={() => (canSave ? setImpact(null) : edit(toDraft(saved)))} disabled={pending}>
+              {canSave ? "Cancel" : "Close preview"}
             </Button>
           </div>
         </div>

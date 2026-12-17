@@ -1,9 +1,10 @@
 "use server";
-// Planning settings (admin): preview the effect of new values on the real data, then save them.
+// Planning settings: anyone can preview the effect of new values on the real data (nothing is saved);
+// only admins save them.
 // Saving changes every screen's numbers, so the stored Analytics value is marked stale too.
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireUser } from "@/lib/auth";
 import { getInventoryData } from "@/lib/data/inventory";
 import { analyzeInventory } from "@/lib/inventory/analyze";
 import { impactSummary, type ImpactSummary } from "@/lib/inventory/impact";
@@ -20,7 +21,7 @@ export type PreviewResult = { ok: true; before: ImpactSummary; after: ImpactSumm
 export type SaveResult = { ok: true; message: string } | { ok: false; error: string };
 
 export async function previewSettings(raw: z.input<typeof planning>): Promise<PreviewResult> {
-  await requireAdmin();
+  await requireUser();
   const parsed = planning.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the values." };
   const data = await getInventoryData();

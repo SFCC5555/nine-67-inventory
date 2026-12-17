@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { DataSourcesIcon, DesignSystemIcon, SettingsIcon } from "@/components/nav/nav-icons";
+import { ActivityIcon, DataSourcesIcon, DesignSystemIcon, SettingsIcon } from "@/components/nav/nav-icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { RowsSkeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
@@ -14,15 +14,19 @@ const TOOLS = [
     href: "/ops/tools/data-sources",
     title: "Data sources",
     description: "Upload your Excel workbook: suppliers, products, stock, sales and purchase orders.",
-    adminOnly: true,
     Icon: DataSourcesIcon,
   },
-  { href: "/ops/tools/settings", title: "Settings", description: "Service level and planning defaults.", adminOnly: true, Icon: SettingsIcon },
+  { href: "/ops/tools/settings", title: "Settings", description: "Service level and planning defaults.", Icon: SettingsIcon },
+  {
+    href: "/ops/tools/activity",
+    title: "Activity log",
+    description: "Who changed what and when: settings, stock, alerts, catalog and imports.",
+    Icon: ActivityIcon,
+  },
   {
     href: "/ops/tools/design",
     title: "Design system",
     description: "Colors, type and components used in the app.",
-    adminOnly: false,
     Icon: DesignSystemIcon,
   },
 ] as const;
@@ -36,9 +40,9 @@ export default function ToolsPage() {
 }
 
 async function Content() {
-  const user = await requireUser();
-  // Hide admin-only tools from ops leads (the pages also check the role on the server).
-  const tools = TOOLS.filter((tool) => !tool.adminOnly || user.role === "admin");
+  // Both roles see every tool; admin-only actions (import, save settings) are disabled inside for ops leads.
+  await requireUser();
+  const tools = TOOLS;
   return (
     <div className="flex flex-col gap-8">
       <PageHeader eyebrow="Tools" title="Tools" description="Secondary screens for data, settings and design." />
