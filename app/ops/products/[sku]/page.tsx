@@ -13,7 +13,7 @@ import { Table, Td, Th } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
 import { getInventoryAnalysis, type InventoryAnalysisResult } from "@/lib/data/inventory";
 import { addDays, formatAhead, formatDay } from "@/lib/dates";
-import { formatCount, formatDays, formatPercent, formatUsd } from "@/lib/format";
+import { formatCount, formatDays, formatPercent, formatUnitPrice, formatUsd } from "@/lib/format";
 import {
   actionLine,
   alertLine,
@@ -254,7 +254,7 @@ function SupplierComparison({ analysis, sku }: { analysis: InventoryAnalysisResu
                     {o.isPrimary && <Badge tone="neutral">Primary</Badge>}
                   </span>
                 </Td>
-                <Td numeric>{formatUsd(o.unitCost)}</Td>
+                <Td numeric>{formatUnitPrice(o.unitCost)}</Td>
                 <Td numeric>{formatDays(o.leadTimeDays)}</Td>
                 <Td numeric>{stats?.onTimeRate != null ? formatPercent(stats.onTimeRate) : "—"}</Td>
                 <Td numeric>

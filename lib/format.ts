@@ -7,11 +7,17 @@ const usdCompact = new Intl.NumberFormat("en-US", {
   notation: "compact",
   maximumFractionDigits: 1,
 });
+const usdCents = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
 const count = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
 /** "$385,500"; with compact: "$385.5K" (for KPI tiles and tight rows). */
 export function formatUsd(value: number, { compact = false }: { compact?: boolean } = {}): string {
   return (compact ? usdCompact : usdFull).format(value);
+}
+
+/** "$8.44": unit prices and costs, where cents matter. */
+export function formatUnitPrice(value: number): string {
+  return usdCents.format(value);
 }
 
 /** "1,240" — units, days, counts. */

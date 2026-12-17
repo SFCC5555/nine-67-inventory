@@ -25,6 +25,8 @@ const GENERAL = [
 ];
 const ON_PRODUCT = ["Should I reorder this product?", "Why this supplier?", "When does it run out?", "What does days of cover mean?"];
 const ON_PRODUCTS = ["Which products have too much stock?", "Which best-sellers run out soonest?", "What do the statuses mean?", "How much is this app worth to us (ROI)?"];
+const ON_SUPPLIERS = ["Which supplier is least reliable?", "Which late orders put sales at risk?", "Who is slower than they quote?", "How is on time measured?"];
+const ON_SUPPLIER = ["Is this supplier reliable?", "Which of its orders are late?", "What would a delay here cost us?", "Which products could switch supplier?"];
 const ON_ANALYTICS = [
   "How much is this app worth to us (ROI)?",
   "How sure is this ROI?",
@@ -33,7 +35,10 @@ const ON_ANALYTICS = [
 ];
 
 function suggestionsFor(path: string) {
-  if (pageContext(path).sku) return ON_PRODUCT;
+  const ctx = pageContext(path);
+  if (ctx.sku) return ON_PRODUCT;
+  if (ctx.supplier) return ON_SUPPLIER;
+  if (path === "/ops/suppliers") return ON_SUPPLIERS;
   if (path === "/ops/products") return ON_PRODUCTS;
   if (path.startsWith("/ops/analytics")) return ON_ANALYTICS;
   return GENERAL;
@@ -41,7 +46,12 @@ function suggestionsFor(path: string) {
 
 function pageContext(path: string) {
   const sku = path.match(/^\/ops\/products\/([^/]+)$/)?.[1];
-  return { path, sku: sku ? decodeURIComponent(sku).toUpperCase() : undefined };
+  const supplier = path.match(/^\/ops\/suppliers\/([^/]+)$/)?.[1];
+  return {
+    path,
+    sku: sku ? decodeURIComponent(sku).toUpperCase() : undefined,
+    supplier: supplier ? decodeURIComponent(supplier).toUpperCase() : undefined,
+  };
 }
 
 export function AgentChat() {

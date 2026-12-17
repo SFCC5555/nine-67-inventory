@@ -210,7 +210,9 @@ async function TodayContent({ searchParams }: Pick<PageProps<"/ops">, "searchPar
                 {lateSuppliers.map((s) => (
                   <li key={s.code} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium">{s.name}</span>
+                      <Link href={`/ops/suppliers/${s.code}`} className="font-medium hover:text-steel hover:underline">
+                        {s.name}
+                      </Link>
                       <Badge tone="late">{formatDays(s.maxDaysLate)} late</Badge>
                     </div>
                     <span className="text-sm text-muted">

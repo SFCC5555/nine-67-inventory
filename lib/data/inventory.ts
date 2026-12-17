@@ -33,7 +33,7 @@ export async function loadInventoryData(supabase: SupabaseClient): Promise<Inven
     fetchAll((a, b) =>
       supabase
         .from("v_supplier_performance")
-        .select("supplier_id, code, name, quoted_lead_time_days, received_orders, on_time_rate, avg_actual_lead_time_days, avg_delay_days_when_late")
+        .select("supplier_id, code, name, city, country, quoted_lead_time_days, received_orders, on_time_rate, avg_actual_lead_time_days, avg_delay_days_when_late")
         .order("supplier_id")
         .range(a, b),
     ),
@@ -78,6 +78,8 @@ export async function loadInventoryData(supabase: SupabaseClient): Promise<Inven
       id: num(r.supplier_id),
       code: str(r.code),
       name: str(r.name),
+      city: str(r.city),
+      country: str(r.country),
       quotedLeadTimeDays: num(r.quoted_lead_time_days),
       avgActualLeadTimeDays: numOrNull(r.avg_actual_lead_time_days),
       receivedOrders: num(r.received_orders),

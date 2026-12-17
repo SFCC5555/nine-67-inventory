@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatDays, formatPercent, formatUsd } from "./format";
+import { formatCount, formatDays, formatPercent, formatUnitPrice, formatUsd } from "./format";
 
 describe("formatUsd", () => {
   it("shows whole dollars with thousands separators", () => {
@@ -34,5 +34,12 @@ describe("formatCount / formatDays / formatPercent", () => {
   it("rounds percents", () => {
     expect(formatPercent(0.625)).toBe("63%");
     expect(formatPercent(1)).toBe("100%");
+  });
+});
+
+describe("formatUnitPrice", () => {
+  it("keeps the cents", () => {
+    expect(formatUnitPrice(8.4)).toBe("$8.40");
+    expect(formatUnitPrice(1234.5)).toBe("$1,234.50");
   });
 });

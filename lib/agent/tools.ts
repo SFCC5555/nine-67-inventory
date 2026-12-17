@@ -322,6 +322,8 @@ export const TOOLS = {
           return {
             code: s.code,
             name: s.name,
+            location: `${s.city}, ${s.country}`,
+            screen: `/ops/suppliers/${s.code}`,
             onTimeRate: s.onTimeRate,
             receivedOrders: s.receivedOrders,
             quotedLeadTimeDays: s.quotedLeadTimeDays,

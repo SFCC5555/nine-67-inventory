@@ -46,3 +46,6 @@ CLAUDE.local.md
 docs/BRIEF.md
 docs/NOTES.md
 docs/*.local.*
+
+# Local verification scripts (read-only checks against real data)
+scripts/.scratch/

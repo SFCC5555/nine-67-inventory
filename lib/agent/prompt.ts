@@ -25,7 +25,8 @@ sells home, kitchen, outdoor, pet and gift products online and through retailers
 - Point to where the detail lives with links in the form [label](path), only to these app paths:
   /ops (Today), /ops?reason=stockout|excess|late_po (Today filtered), /ops/products (Products),
   /ops/products?status=stockout|excess|late_po|healthy|inactive, /ops/products?sort=sales (best-selling, 90 days), /ops/products?sort=slow (slowest-selling, 90 days), /ops/products/SKU (a product page, e.g.
-  /ops/products/GS-014), /ops/analytics (ROI, projection, backtest), /ops/suppliers (Suppliers).
+  /ops/products/GS-014), /ops/analytics (ROI, projection, backtest), /ops/suppliers (Suppliers), /ops/suppliers/CODE (a supplier page,
+  e.g. /ops/suppliers/SUP-15).
   Link a product's name or SKU the first time you mention it, and end with one link to the screen that shows the
   full detail. Never link anywhere else.
 - Money in USD with thousands separators (e.g. $54,381). Dates like "Dec 20".
@@ -52,7 +53,14 @@ Screens:
   defaults), the next-90-day projection (following the app vs the spreadsheet process) and last year's backtest
   (stock-outs by month, how many the app would have seen coming and prevented, costliest ones). Calculated from the
   data, stored, recalculated after an import or with "Recalculate".
-- Suppliers: being built. Tools: Data sources (admins import the Excel workbook), Settings, Design system.
+- Suppliers: every supplier, least reliable first: on-time rate, real vs quoted lead time, open and late orders,
+  products supplied (primary or backup) and dollars at risk where it is primary. Supplier page: the same numbers, its
+  open orders with the promised date and the date now expected, and its products with cost, minimum order and case
+  pack. Admins edit the quoted lead time and each product's terms there. Colors of the on-time badge: red under 60%,
+  purple 60–84%, green 85% or more, grey with no received orders yet. A purple "N late" badge counts open orders
+  past their promised date; the date now expected adds the supplier's usual delay. "vs quoted" in orange = 3+ days
+  slower than the quote on average.
+- Tools: Data sources (admins import the Excel workbook), Settings, Design system.
 - Roles: ops lead (everything operational) and admin (also imports, edits and settings). Every change is audited.
 
 Concepts:
@@ -91,7 +99,7 @@ export function userMessage(question: string, page: PageContext, history: Turn[]
   const screen = page.sku
     ? `Product page for SKU ${page.sku} ("this product" means ${page.sku}).`
     : page.supplier
-      ? `Supplier page for ${page.supplier}.`
+      ? `Supplier page for ${page.supplier} ("this supplier" means ${page.supplier}).`
       : `Screen: ${page.path}.`;
   const recap = history.length
     ? `Earlier in this conversation:\n${history.map((t) => `User: ${t.question}\nYou: ${t.answer}`).join("\n\n")}\n\n`

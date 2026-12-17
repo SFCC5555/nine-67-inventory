@@ -213,7 +213,7 @@ only future we have); on the sample it is also checked against the hidden true d
 8. Today, products list and product detail (recommendation, stock adjustment, admin edit), alert actions ✅.
 9. Ask the data ✅.
 10. Analytics: backtest, projection, ROI ✅.
-11. Suppliers screen and Tools hub: data sources, settings, activity log.
+11. Suppliers screen ✅ and Tools hub: data sources, settings, activity log.
 12. Store: catalog, product page, simulated checkout.
 13. Validation: security tests, `/code-review`, mobile pass, check against requirements.
 14. Deploy (Vercel connected from the start; final env check) and README.
@@ -249,6 +249,7 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-17 | Analytics value stored in a one-row table, not recomputed per visit | ~3.5 s to compute; Next's in-memory cache doesn't persist across serverless instances; a stored row is fast, durable and explainable |
 | 2026-12-17 | Projection on our forecast in production | Real data has no hidden "true" demand; the sample's tests check the app also wins on the true demand |
 | 2026-12-17 | ROI calculator recomputes in the browser; only admins save defaults | Live what-if for the buyer; one shared default keeps Today's card consistent |
+| 2026-12-17 | Supplier risk = dollars at risk on products where it is primary | Each product's risk is counted once, so the suppliers add up to Today's total |
 | 2026-12-17 | "Order later" quantities computed as of the order-by date | Computed as of today they read "Order 0 … by Feb 17" for products whose open POs cover the near term (found on the top best-seller) |
 | 2026-12-17 | Agent answers link to app screens; only `/ops` paths become links | Shows where the detail lives; model text can't send users to an outside site |
 | 2026-12-17 | Saving ROI defaults takes a before → after confirmation, with "Restore original defaults" | Reviewers likely use the admin account; a slip would change the ROI everyone sees |

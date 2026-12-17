@@ -39,6 +39,8 @@ export function sampleAsInventoryData(): InventoryData {
         id: supplierId.get(s.code)!,
         code: s.code,
         name: s.name,
+        city: s.city,
+        country: s.country,
         quotedLeadTimeDays: s.quotedLeadTimeDays,
         avgActualLeadTimeDays: leadTime === null ? null : round1(leadTime),
         receivedOrders: mine.length,

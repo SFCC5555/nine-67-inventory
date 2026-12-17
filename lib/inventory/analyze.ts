@@ -31,6 +31,8 @@ export type InventoryData = {
     id: number;
     code: string;
     name: string;
+    city: string;
+    country: string;
     quotedLeadTimeDays: number;
     /** From v_supplier_performance (null when the supplier has no received orders yet). */
     avgActualLeadTimeDays: number | null;
