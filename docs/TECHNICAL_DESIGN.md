@@ -198,6 +198,8 @@ only future we have); on the sample it is also checked against the hidden true d
   `timestamptz` (stored in UTC) and shown in each viewer's own time zone by a small client component, because the
   server (Vercel) runs in UTC. Unit tests run in UTC-5 to catch off-by-one-day bugs.
 - No real payments, no real supplier integration; POs are recommended, not sent.
+- No user management screen yet: accounts are created with `npm run user:create`; the Activity log filters by
+  person. Next: an admin-only Users page (role, joined, last sign-in through a definer function on `auth.users`).
 - Polling and realtime are not needed: the ops view refreshes on navigation.
 - Sample data is calibrated to the client's size (≈ USD 80M/year, 200 products, 15 suppliers) so the ROI is at scale.
 
