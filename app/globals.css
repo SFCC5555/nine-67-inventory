@@ -49,12 +49,14 @@
   summary,
   select,
   label[for],
+  label:has(> input[type="file"]:not(:disabled)),
   input[type="checkbox"],
   input[type="radio"] {
     cursor: pointer;
   }
 
-  button:disabled {
+  button:disabled,
+  label:has(> input[type="file"]:disabled) {
     cursor: not-allowed;
   }
 

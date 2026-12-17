@@ -85,6 +85,7 @@ export function ImportPanel({ canImport }: { canImport: boolean }) {
 
   const readyTabs = checked ? DATASETS.filter((d) => (checked.tabs[d]?.validRows ?? 0) > 0 && !checked.tabs[d]?.tooLarge) : [];
   const finished = checked && Object.keys(status).length > 0 && !importing;
+  const uploadDisabled = reading || importing || !canImport;
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
@@ -98,7 +99,7 @@ export function ImportPanel({ canImport }: { canImport: boolean }) {
 
       <div className="flex flex-wrap gap-2">
         <label
-          className={`${buttonClasses({ variant: "primary" })} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-steel ${reading || importing || !canImport ? "pointer-events-none opacity-50" : ""}`}
+          className={`${uploadDisabled ? buttonClasses({ variant: "primary" }).replace("hover:bg-steel", "") : buttonClasses({ variant: "primary" })} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-steel ${uploadDisabled ? "opacity-50" : ""}`}
         >
           {reading ? (
             <>
@@ -111,7 +112,7 @@ export function ImportPanel({ canImport }: { canImport: boolean }) {
             type="file"
             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="sr-only"
-            disabled={reading || importing || !canImport}
+            disabled={uploadDisabled}
             onChange={(e) => {
               void onFile(e.target.files?.[0]);
               e.target.value = ""; // allow choosing the same file again

@@ -23,7 +23,7 @@ const KINDS: Record<ActivityKind, { label: string; entities: string[]; tone: Ton
   stock: { label: "Stock", entities: ["inventory"], tone: "stockout" },
   settings: { label: "Settings", entities: ["settings"], tone: "excess" },
   catalog: { label: "Catalog", entities: ["products", "suppliers", "supplier_products"], tone: "ok" },
-  imports: { label: "Imports", entities: ["import_batches"], tone: "neutral" },
+  imports: { label: "Imports", entities: ["import_batches", "demo"], tone: "neutral" },
   store: { label: "Store", entities: ["store_orders"], tone: "neutral" },
 };
 

@@ -14,6 +14,7 @@ import type { Dataset } from "@/lib/import/datasets";
 import { formatCount } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { ImportPanel } from "./import-panel";
+import { ResetDemo } from "./reset-demo";
 
 export const metadata: Metadata = { title: "Data sources" };
 
@@ -44,6 +45,7 @@ async function Content() {
         </h2>
         <History />
       </section>
+      {user.role === "admin" && <ResetDemo />}
     </>
   );
 }

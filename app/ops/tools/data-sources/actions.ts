@@ -1,12 +1,14 @@
 "use server";
 // Imports one tab of the workbook. The browser already read and checked it to show problems early, but the
 // server never trusts that: it checks the role, then validates every row again with the same code before writing.
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { MAX_IMPORT_BYTES } from "@/lib/import/catalog";
 import { DATASETS } from "@/lib/import/datasets";
-import { importTable, type ImportSummary } from "@/lib/import/import-file";
+import { importFile, importTable, type ImportSummary } from "@/lib/import/import-file";
 import { tableFromSheet } from "@/lib/import/workbook";
 import { createClient } from "@/lib/supabase/server";
 
@@ -50,4 +52,33 @@ export async function importSheet(raw: z.input<typeof input>): Promise<ImportRes
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Import failed." };
   }
+}
+
+export type ResetResult = { ok: true; message: string } | { ok: false; error: string };
+
+/**
+ * Reset the demo (admin): the database clears alert decisions, stock adjustments and store orders and restores
+ * the default settings; then the sample files (shipped with the app, see next.config.ts) are imported again with
+ * the same importer, which puts stock, prices, supplier terms, sales and orders back as they were.
+ */
+export async function resetDemo(): Promise<ResetResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reset_demo");
+  if (error) {
+    console.error("reset_demo failed", error.message);
+    return { ok: false, error: error.message === "not_allowed" ? "Only admins can reset the demo." : "Could not reset. Try again." };
+  }
+
+  let failed = 0;
+  for (const dataset of DATASETS) {
+    const text = await readFile(join(process.cwd(), "sample-data", `${dataset}.csv`), "utf8");
+    const summary = await importFile(supabase, { dataset, fileName: `Demo reset · ${dataset}.csv`, text });
+    failed += summary.rowsFailed;
+  }
+  await supabase.from("value_snapshots").delete().eq("id", 1);
+  refresh();
+  return failed
+    ? { ok: false, error: `Reset finished with ${failed} rows that could not be restored. See the import history.` }
+    : { ok: true, message: "Demo data restored to the sample." };
 }

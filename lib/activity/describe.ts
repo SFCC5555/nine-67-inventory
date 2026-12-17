@@ -168,6 +168,9 @@ export function describe(row: AuditRow, lookups: Lookups): Activity {
       return { ...base, kind: "store", text: `Store order #${String(row.entity_id)}: ${count(units)} units, ${usd(d.total)}` };
     }
 
+    case "demo":
+      return { ...base, kind: "imports", text: "Reset the demo data to the sample", href: "/ops/tools/data-sources" };
+
     default:
       return { ...base, kind: "catalog", text: `${row.action} on ${row.entity}${row.entity_id ? ` #${row.entity_id}` : ""}` };
   }

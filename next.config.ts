@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [{ source: "/", destination: "/ops", permanent: false }];
   },
+  // "Reset demo" (Data sources) re-imports the sample CSVs at runtime: ship them with that route's function.
+  outputFileTracingIncludes: {
+    "/ops/tools/data-sources": ["./sample-data/*.csv"],
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

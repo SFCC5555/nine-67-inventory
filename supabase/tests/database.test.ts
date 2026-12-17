@@ -220,6 +220,38 @@ describe("value_snapshots", () => {
   });
 });
 
+describe("reset_demo", () => {
+  beforeEach(async () => {
+    // Things a reviewer might leave behind: an alert decision, a stock count, a store order, changed settings.
+    await t.as("authenticated", USERS.ops, "select adjust_stock(1, 3, 'cycle_count')");
+    await order("00000000-0000-0000-0000-000000000001", [{ product_id: 1, qty: 1 }]);
+    await t.db.exec(`
+      insert into alert_actions (product_id, reason, status, user_id) values (1, 'excess', 'handled', '${USERS.ops}');
+      update settings set service_level = 0.99, app_cost_per_year = 3000;
+    `);
+  });
+  const count = async (table: string) => (await t.db.query<{ n: number }>(`select count(*)::int as n from ${table}`)).rows[0].n;
+
+  it("lets an admin clear decisions, adjustments and store orders and restore default settings, audited", async () => {
+    const r = await t.as("authenticated", USERS.admin, "select reset_demo() as r");
+    expect(r.ok && r.rows[0].r).toEqual({ alert_actions: 1, stock_adjustments: 1, store_orders: 1 });
+    for (const table of ["alert_actions", "stock_adjustments", "store_orders", "store_order_lines"]) expect(await count(table)).toBe(0);
+    const s = (await t.db.query<{ service_level: string; app_cost_per_year: string }>("select service_level, app_cost_per_year from settings")).rows[0];
+    expect([Number(s.service_level), Number(s.app_cost_per_year)]).toEqual([0.95, 30000]);
+    expect(await count("audit_log where entity = 'demo'")).toBe(1);
+  });
+
+  it.each([
+    ["an ops lead", "authenticated", USERS.ops],
+    ["anyone signed out", "anon", null],
+  ] as const)("refuses %s and changes nothing", async (_, role, user) => {
+    const r = await t.as(role, user, "select reset_demo()");
+    expect(r.ok).toBe(false);
+    expect(await count("alert_actions")).toBe(1);
+    expect(await count("store_orders")).toBe(1);
+  });
+});
+
 describe("anon (not signed in)", () => {
   it.each([
     ["read tables", "select * from products"],

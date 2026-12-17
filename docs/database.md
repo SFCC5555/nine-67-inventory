@@ -85,6 +85,11 @@ every table.
 Not granted on purpose: deletes for any app role; writes to `stock_adjustments`, `store_*` and `audit_log`; changes to
 `profiles` (a user cannot change their own role).
 
+**Reset demo**: `reset_demo()` is SECURITY DEFINER and checks the caller is an admin before anything else; it
+deletes alert decisions, stock adjustments, store orders and the stored Analytics value, restores the default
+settings and writes one audit entry (`entity = 'demo'`). The app then re-imports the sample CSVs. Execute is
+granted to `authenticated` only (anon can't call it); tests cover admin, ops lead and anon.
+
 **Audit**: triggers log updates to products, suppliers, supplier_products and settings (only when something changed,
 so re-importing the same file logs nothing), every alert action and every import batch. Stock adjustments and store
 orders are logged by their functions.
