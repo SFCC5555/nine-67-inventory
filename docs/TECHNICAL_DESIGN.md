@@ -65,7 +65,7 @@ linking to its section.
 (logos in `assets/brand/`, components in `components/brand/logos.tsx`). Light mode only. Neutral backgrounds; black
 (`ink`) for main actions and "where you are" (active nav); steel blue `#2F5D8A` for interaction (hover borders, focus,
 links) and for blue elements, which always carry white text (never black on blue: 2.3:1). Steel header bands only on
-1–2 business-story cards per screen and on table headers; daily work lists stay white so alert colors lead. Alert
+1–2 business-story cards per screen, on table headers and on the 9-shop search band; daily work lists stay white so alert colors lead. Alert
 colors: stock-out red, excess amber, late supplier violet, healthy green, always with text, never color alone. Type:
 Bowlby One for logo and page titles, Inter for everything else (tabular numbers), IBM Plex Mono for small labels.
 Every text color passes 4.5:1. Components live in `components/ui/` and are shown at `/ops/tools/design`.
@@ -206,10 +206,10 @@ only future we have); on the sample it is also checked against the hidden true d
 
 ## 10. Build plan (one commit per step)
 1. Setup ✅ (Next.js 16, Tailwind, ESLint, Vitest).
-2. Sample-data generator + templates (tests on data shape: Pareto, seasonality, late POs, no negative stock).
-3. Database: migrations, RLS by role, GRANTs, `place_store_order`, stock adjustment function; `docs/database.md`.
-4. Auth and roles: login, `proxy.ts`, server checks, test users (ops_lead, admin).
-5. Business logic + unit tests (section 5).
+2. Sample-data generator + templates (tests on data shape: Pareto, seasonality, late POs, no negative stock) ✅.
+3. Database: migrations, RLS by role, GRANTs, `place_store_order`, stock adjustment function; `docs/database.md` ✅.
+4. Auth and roles: login, `proxy.ts`, server checks, test users (ops_lead, admin) ✅.
+5. Business logic + unit tests (section 5) ✅.
 6. Design system ✅: tokens, brand marks, Button, Card/BrandCard, Badge, KPI, Table, Field, Empty state, Skeleton,
    Spinner, Toast, agent panel look, navigation shell; reference page at `/ops/tools/design`; mobile check.
 7. Import ✅: Excel workbook import screen, CSV load script, initial data load through the screen.
@@ -218,8 +218,8 @@ only future we have); on the sample it is also checked against the hidden true d
 10. Analytics: backtest, projection, ROI ✅.
 11. Suppliers screen ✅ and Tools hub: data sources ✅, settings ✅, activity log ✅.
 12. Store: catalog, product page, simulated checkout ✅.
-13. Validation: security tests, `/code-review`, mobile pass, check against requirements.
-14. Deploy (Vercel connected from the start; final env check) and README.
+13. Validation: security tests ✅, mobile pass ✅, check against requirements ✅, `/code-review`.
+14. Deploy (Vercel connected from the start; final env check) and README ✅.
 
 ## 11. Decision log
 One line per decision that changed the design or deviated from it.
@@ -240,9 +240,9 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-16 | `adjust_stock` as SECURITY DEFINER (advisor warning accepted) | Ops users change stock only through it; the alternative is a direct update grant on `inventory` |
 | 2026-12-16 | Database tests on in-memory Postgres (PGlite) with the real migrations | Security rules are tested on every `npm test`; true concurrency is tested against the real project later |
 | 2026-12-16 | Invite-only accounts: public sign-up off, staff created with `npm run user:create` | Internal business data; the brief asks for a simple sign-in, and self sign-up would need a role-approval flow |
-| 2026-12-16 | Menu: Today · Products · Suppliers · Analytics · Tools (supersedes "Today · Products · Analytics · Tools") | Suppliers and Analytics are daily/business views, not tools; mirrors the client-facing prototypes (Overview, Today, domain section, ROI); 5 tabs still fit a phone |
-| 2026-12-16 | Branding "9": 9-shop (flat bag) and 9-inventory (isometric box); black main buttons, steel blue for interaction | Sober ops look that isn't the default "AI teal/indigo"; the 3D box tells the story "we added a dimension to their store" |
-| 2026-12-16 | No blue backgrounds; blue elements always with white text | Black on steel blue is 2.3:1, below the 4.5:1 minimum |
+| 2026-12-16 | Menu: Today · Products · Suppliers · Analytics · Tools (supersedes "Today · Products · Analytics · Tools") | Suppliers and Analytics are daily or business views, not tools |
+| 2026-12-16 | Branding "9": 9-shop and 9-inventory share an isometric mark; black main buttons in the app, steel blue ones in the store, steel blue for interaction | One visual family for the store and the app; a calm, high-contrast look for daily use |
+| 2026-12-16 | Blue surfaces always carry white text | Black on steel blue is 2.3:1, below the 4.5:1 minimum |
 | 2026-12-16 | Data sources = one Excel workbook with a tab per dataset, not one CSV per dataset | A non-technical admin keeps one file; a CSV template opened in Excel looked like plain text and confused users |
 | 2026-12-16 | `read-excel-file` + `write-excel-file`, not SheetJS (`xlsx`) or ExcelJS | `xlsx` on npm is stuck at 0.18.5 with known vulnerabilities (fixes ship outside npm); ExcelJS unmaintained since 2024 and heavy |
 | 2026-12-16 | Tabs sent as a JSON string, one server action call per tab | React refused the 64k-row nested array ("Maximum array nesting exceeded"); one call per tab keeps each request under the 4 MB limit |
@@ -255,7 +255,7 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-17 | Store reads with the secret key on the server and returns only name, category, price and an availability band ("only N left" when ≤ 10) | Shoppers have no session; costs, suppliers and exact stock never leave the server. Available products listed first |
 | 2026-12-17 | Store checkout throttled globally (20 orders a minute) instead of per IP | No IP stored; a database count works on serverless and is enough to stop a script from draining stock. Demo reset undoes any orders |
 | 2026-12-17 | Reset demo = `reset_demo()` (definer, admin only) + re-import of the sample CSVs | App roles can't delete on purpose, so one audited function clears alert decisions, stock adjustments and store orders and restores default settings; the importer (upserts) restores stock, prices, terms, sales and POs. CSVs shipped with the route via `outputFileTracingIncludes`. Audit log kept |
-| 2026-12-17 | Removed the Recalculate button | Every in-app data or settings change already marks the stored value stale, and a logic version recomputes it after a code change; a manual button only raised "do I need to press this?" |
+| 2026-12-17 | No manual recalculate: the stored value updates itself | Any data or settings change marks it stale, and a logic version recomputes it after a code change, so it is never out of date |
 | 2026-12-17 | Data sources and Settings visible to ops leads; only admins import or save | The ops lead can check where the data comes from and which settings are in use; they can preview a settings change (nothing saved) and ask an admin. Server actions and RLS still enforce the role |
 | 2026-12-17 | Activity log reads audit_log for both roles, one plain sentence per row | Audit rows are raw before/after JSON; a pure, tested function turns them into "who changed what" with links. Read-only, filtered in SQL, latest 100 |
 | 2026-12-17 | Settings saved after a before/after impact preview on the real data | A service level or threshold changes every screen; the admin sees alerts, risk and orders before committing |
@@ -264,12 +264,12 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-17 | Supplier risk = dollars at risk on products where it is primary | Each product's risk is counted once, so the suppliers add up to Today's total |
 | 2026-12-17 | "Order later" quantities computed as of the order-by date | Computed as of today they read "Order 0 … by Feb 17" for products whose open POs cover the near term (found on the top best-seller) |
 | 2026-12-17 | Agent answers link to app screens; only `/ops` paths become links | Shows where the detail lives; model text can't send users to an outside site |
-| 2026-12-17 | Saving ROI defaults takes a before → after confirmation, with "Restore original defaults" | Reviewers likely use the admin account; a slip would change the ROI everyone sees |
+| 2026-12-17 | Saving ROI defaults takes a before → after confirmation, with "Restore original defaults" | A slip by an admin would change the ROI everyone sees |
 | 2026-12-17 | Agent on the Messages API with our own tool loop, not Managed Agents | Tools need the user's session (RLS); turns are short; no beta dependency; easy to explain |
 | 2026-12-17 | Claude Opus 5.5 at low effort for the agent | Current recommended model; low effort keeps answers to 3–7 s; demo volume makes cost cents |
 | 2026-12-17 | Agent tools are pure functions over the screens' analysis | The agent quotes exactly what the screens show; tools are unit-tested without the API |
 | 2026-12-17 | Earlier turns sent as a text recap, not replayed assistant turns | Keeps each request small and avoids replaying thinking blocks across requests |
-| 2026-12-17 | `agent_questions` table + 30 questions/hour per user | Traceability of the AI feature and a cap on spend from a shared demo link |
+| 2026-12-17 | `agent_questions` table + 30 questions/hour per user | Traceability of the AI feature and a cap on spend per user |
 | 2026-12-17 | Answers rendered from plain text into React elements (lists, bold), never raw HTML | Model output can't inject markup into the page |
 | 2026-12-17 | Screens read one cached analysis per request (`lib/data/inventory.ts` → `analyzeInventory`), with the user's session | Today, Products and the detail always show the same numbers; RLS applies to every read; ~0.7 s load + 0.3 s compute for 200 products |
 | 2026-12-17 | `v_daily_sales` view returns a year of daily units per product as an array | One query instead of paging ~65k rows through the API |
