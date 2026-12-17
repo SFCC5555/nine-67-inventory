@@ -15,9 +15,16 @@ const plexMono = IBM_Plex_Mono({
   weight: ["400", "500"],
 });
 
+const description =
+  "Inventory intelligence for 9-company: priorities, reorder recommendations and answers from the data.";
+
+// Link previews (WhatsApp, Slack…) need absolute image URLs, hence metadataBase. The images themselves are
+// opengraph-image.png files: app/ for 9-inventory, app/shop/ for the store.
 export const metadata: Metadata = {
+  metadataBase: new URL("https://9-company.vercel.app"),
   title: { default: "9-inventory", template: "%s · 9-inventory" },
-  description: "Inventory intelligence for 9-company: priorities, reorder recommendations and answers from the data.",
+  description,
+  openGraph: { type: "website", siteName: "9-company", title: "9-inventory", description },
 };
 
 export const viewport: Viewport = {

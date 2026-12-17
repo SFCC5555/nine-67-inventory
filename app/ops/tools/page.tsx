@@ -13,9 +13,15 @@ const TOOLS = [
     href: "/ops/tools/data-sources",
     title: "Data sources",
     description: "Import sales, stock and purchase orders from CSV or Excel.",
+    adminOnly: true,
   },
-  { href: "/ops/tools/settings", title: "Settings", description: "Service level and planning defaults." },
-  { href: "/ops/tools/design", title: "Design system", description: "Colors, type and components used in the app." },
+  { href: "/ops/tools/settings", title: "Settings", description: "Service level and planning defaults.", adminOnly: true },
+  {
+    href: "/ops/tools/design",
+    title: "Design system",
+    description: "Colors, type and components used in the app.",
+    adminOnly: false,
+  },
 ] as const;
 
 export default function ToolsPage() {
@@ -27,12 +33,14 @@ export default function ToolsPage() {
 }
 
 async function Content() {
-  await requireUser();
+  const user = await requireUser();
+  // Hide admin-only tools from ops leads (the pages also check the role on the server).
+  const tools = TOOLS.filter((tool) => !tool.adminOnly || user.role === "admin");
   return (
     <div className="flex flex-col gap-8">
       <PageHeader eyebrow="Tools" title="Tools" description="Secondary screens for data, settings and design." />
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {TOOLS.map((tool) => (
+        {tools.map((tool) => (
           <li key={tool.href}>
             <Link
               href={tool.href}

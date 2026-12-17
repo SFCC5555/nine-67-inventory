@@ -10,6 +10,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { BrandCard, Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Eyebrow } from "@/components/ui/eyebrow";
+import { BackLink } from "@/components/ui/page-header";
 import { Kpi } from "@/components/ui/kpi";
 import { RowsSkeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -66,6 +67,7 @@ async function DesignContent() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-12">
       <header className="flex flex-col gap-2">
+        <BackLink href="/ops/tools" label="Tools" />
         <Eyebrow>Tools · Design system</Eyebrow>
         <h1 className="font-display text-3xl sm:text-4xl">Design system</h1>
         <p className="max-w-2xl text-muted">
