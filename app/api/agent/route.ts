@@ -6,7 +6,7 @@ import { z } from "zod";
 import { userMessage } from "@/lib/agent/prompt";
 import { runAgent, type AgentEvent } from "@/lib/agent/run";
 import { getCurrentUser } from "@/lib/auth";
-import { getInventoryAnalysis } from "@/lib/data/inventory";
+import { getInventoryAnalysis, getInventoryData } from "@/lib/data/inventory";
 import { getValueSummary } from "@/lib/data/value";
 import { createClient } from "@/lib/supabase/server";
 
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       const emit = (event: AgentEvent) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
       let outcome: { status: "answered" | "refused" | "failed"; tools: string[] } = { status: "failed", tools: [] };
       try {
-        outcome = await runAgent(analysis, userMessage(question, page, history), emit, { value });
+        outcome = await runAgent(analysis, userMessage(question, page, history, (await getInventoryData()).settings), emit, { value });
       } catch (err) {
         emit({ type: "error", message: errorMessage(err) });
         console.error("agent error", err instanceof Anthropic.APIError ? `${err.status} ${err.message}` : err);

@@ -54,3 +54,30 @@ export const ToolsIcon = () => (
     <path d="M14.5 6.5a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.1-5.1a4 4 0 0 0 5.1-5.4l-2.4 2.4-2.6-.6-.6-2.6z" />
   </Icon>
 );
+
+// Tools hub cards.
+export const DataSourcesIcon = () => (
+  <Icon>
+    <path d="M14 3.5H7A2.5 2.5 0 0 0 4.5 6v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z" />
+    <path d="M14 3.5V9h5.5" />
+    <path d="M12 17.5v-6M9.5 14l2.5-2.5 2.5 2.5" />
+  </Icon>
+);
+
+export const SettingsIcon = () => (
+  <Icon>
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
+  </Icon>
+);
+
+export const DesignSystemIcon = () => (
+  <Icon>
+    {/* Paint palette with a thumb hole and color dots */}
+    <path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.9 0-.6-.3-1-.6-1.4-.3-.4-.6-.8-.6-1.4 0-1 .8-1.8 1.8-1.8h2.1a3.8 3.8 0 0 0 3.8-3.8C20.5 6.6 16.7 3.5 12 3.5z" />
+    <circle cx="7.5" cy="11" r="1.1" />
+    <circle cx="10" cy="7.3" r="1.1" />
+    <circle cx="14.6" cy="7.6" r="1.1" />
+  </Icon>
+);

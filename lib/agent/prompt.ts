@@ -60,7 +60,9 @@ Screens:
   purple 60–84%, green 85% or more, grey with no received orders yet. A purple "N late" badge counts open orders
   past their promised date; the date now expected adds the supplier's usual delay. "vs quoted" in orange = 3+ days
   slower than the quote on average.
-- Tools: Data sources (admins import the Excel workbook), Settings, Design system.
+- Tools: Data sources (admins import the Excel workbook), Settings (admins: service level, review period, excess
+  threshold, with a before/after impact preview; the data date comes with the data), Design system.
+- [Settings] in each message holds the values in use now; quote those, not defaults.
 - Roles: ops lead (everything operational) and admin (also imports, edits and settings). Every change is audited.
 
 Concepts:
@@ -70,16 +72,18 @@ Concepts:
 - Stock-out date: day-by-day projection of stock minus forecast demand plus open purchase orders. Late orders are
   pushed by the supplier's usual delay.
 - Lead time: the supplier's real average from past orders once it has 3 or more received; otherwise the quoted one.
-- Safety stock: buffer for demand swings during the lead time, at a 95% service level.
-- Reorder quantity: forecast until the order arrives plus a 30-day review period, plus safety stock, minus stock and
+- Safety stock: buffer for demand swings during the lead time, at the service level in [Settings].
+  Changing the service level only changes safety stock, reorder quantities and order-by dates (future orders); it
+  doesn't change today's excess, dollars at risk or stock-out dates, which depend on stock already on hand.
+- Reorder quantity: forecast until the order arrives plus the review period in [Settings], plus safety stock, minus stock and
   orders on the way; rounded up to the supplier's minimum order and case pack.
 - Order-by date: the last day to order so it arrives before stock dips below safety stock. Status: order now, order
   by a date, already on order, or no need.
 - Supplier choice: the primary supplier if it arrives before the stock-out; otherwise the cheapest that arrives in
   time; if none does, the fastest. The trade-off shows extra cost vs. days sooner and margin protected.
 - Dollars at risk: for a stock-out, the margin lost before a new order can arrive; for excess, the yearly carrying
-  cost (25%) of stock beyond 120 days of cover; a late order's loss is already inside the stock-out figure.
-- Excess stock: stock on hand beyond 120 days of cover; its value at cost is "cash tied up". Units on order are shown
+  cost (rate in [Settings]) of stock beyond the excess threshold in [Settings]; a late order's loss is already inside the stock-out figure.
+- Excess stock: stock on hand beyond the excess threshold (days of cover) in [Settings]; its value at cost is "cash tied up". Units on order are shown
   apart because they aren't paid yet and can be reduced.
 - Inactive products: still visible, never alerted or reordered.
 - ROI (headline, conservative): margin protected and carrying cost avoided by following the app instead of the
@@ -91,11 +95,12 @@ Concepts:
   times, primary supplier only) vs following the app daily; orders arrive after the real lead time in both.`;
 
 export type PageContext = { path: string; sku?: string; supplier?: string };
+export type SettingsContext = { serviceLevel: number; reviewDays: number; excessDays: number; carryingCostRate: number };
 
 type Turn = { question: string; answer: string };
 
 /** The user message: screen context, a short recap of earlier turns (as text, not replayed turns), the question. */
-export function userMessage(question: string, page: PageContext, history: Turn[]): string {
+export function userMessage(question: string, page: PageContext, history: Turn[], settings?: SettingsContext): string {
   const screen = page.sku
     ? `Product page for SKU ${page.sku} ("this product" means ${page.sku}).`
     : page.supplier
@@ -104,5 +109,9 @@ export function userMessage(question: string, page: PageContext, history: Turn[]
   const recap = history.length
     ? `Earlier in this conversation:\n${history.map((t) => `User: ${t.question}\nYou: ${t.answer}`).join("\n\n")}\n\n`
     : "";
-  return `${recap}[Current screen] ${screen}\n\n[Question] ${question}`;
+  const s = settings
+    ? `[Settings] service level ${Math.round(settings.serviceLevel * 1000) / 10}%, review period ${settings.reviewDays} days, ` +
+      `excess threshold ${settings.excessDays} days of cover, carrying cost ${Math.round(settings.carryingCostRate * 100)}% a year.\n`
+    : "";
+  return `${recap}${s}[Current screen] ${screen}\n\n[Question] ${question}`;
 }

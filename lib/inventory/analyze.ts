@@ -195,6 +195,8 @@ export function analyzeInventory(data: InventoryData) {
 
   return {
     businessDate,
+    /** The planning settings this analysis used (shown in labels such as "Stock beyond 120 days"). */
+    settings,
     products,
     bySku: new Map(products.map((p) => [p.product.sku, p])),
     ranked,

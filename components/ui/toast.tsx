@@ -34,10 +34,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext value={show}>
       {children}
-      {/* Above the mobile tab bar; bottom-right on desktop. */}
+      {/* Phones: top center, just below the sticky top bar. Desktop: top right, clear of the Ask button. */}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-24 z-50 flex flex-col items-center gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:items-end"
+        className="pointer-events-none fixed inset-x-4 top-[calc(4rem+env(safe-area-inset-top))] z-50 flex flex-col items-center gap-2 lg:inset-x-auto lg:top-6 lg:right-6 lg:items-end"
       >
         {toasts.map((t) => (
           <ToastCard key={t.id} tone={t.tone} message={t.message} className="pointer-events-auto shadow-lg" />

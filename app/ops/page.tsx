@@ -111,7 +111,7 @@ async function TodayContent({ searchParams }: Pick<PageProps<"/ops">, "searchPar
       <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="At risk" value={formatUsd(totals.usdAtRisk, { compact: true })} hint="Margin and carrying cost" tone="stockout" />
         <Kpi label="Stock-outs" value={formatCount(totals.stockoutsNext30Days)} hint="In the next 30 days" tone="stockout" />
-        <Kpi label="Cash in excess" value={formatUsd(totals.cashInExcess, { compact: true })} hint="Stock beyond 120 days" tone="excess" />
+        <Kpi label="Cash in excess" value={formatUsd(totals.cashInExcess, { compact: true })} hint={`Stock beyond ${analysis.settings.excessDays} days`} tone="excess" />
         <Kpi label="Late POs" value={formatCount(totals.latePos)} hint="Past their expected date" tone="late" />
       </section>
 

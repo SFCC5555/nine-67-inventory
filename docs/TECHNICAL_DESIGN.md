@@ -249,6 +249,9 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-17 | Analytics value stored in a one-row table, not recomputed per visit | ~3.5 s to compute; Next's in-memory cache doesn't persist across serverless instances; a stored row is fast, durable and explainable |
 | 2026-12-17 | Projection on our forecast in production | Real data has no hidden "true" demand; the sample's tests check the app also wins on the true demand |
 | 2026-12-17 | ROI calculator recomputes in the browser; only admins save defaults | Live what-if for the buyer; one shared default keeps Today's card consistent |
+| 2026-12-17 | Settings saved after a before/after impact preview on the real data | A service level or threshold changes every screen; the admin sees alerts, risk and orders before committing |
+| 2026-12-17 | Data date not editable in Settings | It is the last day of sales in the data; editing it alone would misalign history and forecasts |
+| 2026-12-17 | Agent gets the settings in use with each question | Its guide no longer hardcodes 95% / 30 / 120 days, so explanations stay right after a change |
 | 2026-12-17 | Supplier risk = dollars at risk on products where it is primary | Each product's risk is counted once, so the suppliers add up to Today's total |
 | 2026-12-17 | "Order later" quantities computed as of the order-by date | Computed as of today they read "Order 0 … by Feb 17" for products whose open POs cover the near term (found on the top best-seller) |
 | 2026-12-17 | Agent answers link to app screens; only `/ops` paths become links | Shows where the detail lives; model text can't send users to an outside site |
