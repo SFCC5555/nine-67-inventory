@@ -50,7 +50,7 @@ Mobile-first. Two areas with clearly different visual identity, so it is always 
 | `/ops/suppliers` | ops_lead (read), admin (edit) | Supplier watch: on-time rate and real vs. quoted lead time, late POs; admin edits quoted lead time and per-product cost, MOQ, case pack. |
 | `/ops/analytics` | ops_lead, admin | Separate cards: ROI calculator (live assumptions; admin saves defaults), backtest (last 12 months), projection (next 90 days vs. the spreadsheet process), charts. |
 | `/ops/tools` | ops_lead, admin | Hub for secondary screens: Data sources, Settings, Design system, Activity log, and "Planned" cards (e.g. user management). |
-| `/ops/tools/data-sources` | admin | Import CSV/XLSX per dataset, template download, row-level validation report, import history. |
+| `/ops/tools/data-sources` | admin | Upload one Excel workbook (a tab per dataset), template and sample workbook downloads, per-tab check before saving, per-tab result, import history. |
 | `/ops/tools/settings` | admin | Thresholds (section 5) and service level. |
 | `/ops/tools/design` | ops_lead, admin | Design system reference: tokens and every component, rendered with the app's code. |
 | `/ops/tools/activity` | ops_lead, admin | Activity log: who did what and when (imports, stock adjustments, edits, alert actions, settings). |
@@ -132,18 +132,28 @@ Thresholds come from `settings` (defaults in brackets).
 
 ## 7. Data import
 - Datasets: suppliers, products, supplier_products, inventory, sales, purchase_orders (one row per PO line).
-- Formats: `.xlsx` (Excel) and `.csv` (any spreadsheet, including Google Sheets export; UTF-8, a leading BOM is
-  ignored). Downloadable template per dataset.
-- The file is parsed in the browser, then sent to the server in chunks of rows; the server validates each row with zod
-  and **upserts** by natural key (sku, supplier code, po_number, sku + date + channel). Re-uploading the same file
-  changes nothing.
-- Result: rows imported, rows rejected with line number and reason, warnings (e.g. products with no primary
-  supplier); stored in `import_batches`.
+- Screen: **one Excel workbook** with a tab per dataset (Suppliers, Products, Supplier terms, Stock, Sales, Purchase
+  orders) and a "Read me" tab. Missing or empty tabs leave that data unchanged; imports never delete. Google Sheets
+  users download as `.xlsx`. The template (`write-excel-file`) has styled, frozen headers and typed cells.
+- Flow: the browser reads the workbook (`read-excel-file`, numbers kept exactly as written, dates → YYYY-MM-DD) and
+  validates every tab with the same zod rules as the server, so problems show before anything is saved. "Import"
+  sends one tab at a time, in dependency order, as a JSON string to a server action (React rejects deeply nested
+  arrays as action arguments). The server checks the admin role, validates every row again, resolves SKUs and
+  supplier codes to ids and **upserts** by natural key (sku, supplier code, po_number, sku + date + channel) in chunks
+  of 2,000 rows. Re-uploading the same file changes nothing, and the audit triggers log nothing.
+- Limits: workbook up to 15 MB; each tab up to ~3.8 MB as sent (server actions allow 4 MB, Vercel 4.5 MB): about
+  150k sales rows. Bigger histories are split by year.
+- Result: rows saved, rows skipped with **Excel row number** and reason, warnings (e.g. products with no primary
+  supplier); one `import_batches` row per tab (the import history).
+- Code: `lib/import/` (csv, datasets = rules, write, import-file, workbook, catalog), shared by the screen and the
+  scripts. `npm run data:load` imports the CSV files from the terminal (signs in as an admin; RLS applies);
+  `npm run data:verify` prints row counts and audit entries (read-only).
 - Sample data: `scripts/sample-data/` (seeded random, deterministic; `npm run data:generate`) writes one CSV per
   dataset to `sample-data/`. It simulates the client's current spreadsheet process day by day (weekly review, 4-week
   average, quoted lead times trusted, primary supplier only), so stock-outs, excess and late POs emerge from the
   process; the few planted demo scenarios live in `scenarios.ts`. Calibrated to USD 80M of sales and ~5 inventory turns.
-  Initial load uses the same import code (`npm run data:load` locally, or the `/ops/tools/data-sources` screen).
+  `npm run data:generate` also writes the sample workbook to `public/samples/9-company-data.xlsx` (downloadable).
+  The initial load was done through the Data sources screen, as a client admin would.
 
 ## 8. Security and reliability
 | Topic | Decision |
@@ -181,7 +191,7 @@ Thresholds come from `settings` (defaults in brackets).
 5. Business logic + unit tests (section 5).
 6. Design system ✅: tokens, brand marks, Button, Card/BrandCard, Badge, KPI, Table, Field, Empty state, Skeleton,
    Spinner, Toast, agent panel look, navigation shell; reference page at `/ops/tools/design`; mobile check.
-7. Import + initial data load.
+7. Import ✅: Excel workbook import screen, CSV load script, initial data load through the screen.
 8. Today, products list and product detail (recommendation, stock adjustment, admin edit), alert actions.
 9. Ask the data.
 10. Analytics: backtest, projection, ROI.
@@ -212,6 +222,9 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-16 | Menu: Today · Products · Suppliers · Analytics · Tools (supersedes "Today · Products · Analytics · Tools") | Suppliers and Analytics are daily/business views, not tools; mirrors the client-facing prototypes (Overview, Today, domain section, ROI); 5 tabs still fit a phone |
 | 2026-12-16 | Branding "9": 9-shop (flat bag) and 9-inventory (isometric box); black main buttons, steel blue for interaction | Sober ops look that isn't the default "AI teal/indigo"; the 3D box tells the story "we added a dimension to their store" |
 | 2026-12-16 | No blue backgrounds; blue elements always with white text | Black on steel blue is 2.3:1, below the 4.5:1 minimum |
+| 2026-12-16 | Data sources = one Excel workbook with a tab per dataset, not one CSV per dataset | A non-technical admin keeps one file; a CSV template opened in Excel looked like plain text and confused users |
+| 2026-12-16 | `read-excel-file` + `write-excel-file`, not SheetJS (`xlsx`) or ExcelJS | `xlsx` on npm is stuck at 0.18.5 with known vulnerabilities (fixes ship outside npm); ExcelJS unmaintained since 2024 and heavy |
+| 2026-12-16 | Tabs sent as a JSON string, one server action call per tab | React refused the 64k-row nested array ("Maximum array nesting exceeded"); one call per tab keeps each request under the 4 MB limit |
 | 2026-12-16 | Demand: category seasonality, 56-day seasonless level on in-stock days | The original "28-day average × seasonal factor" counted the season twice and treated stock-out days as low demand |
 | 2026-12-16 | Alternative supplier: cheapest that arrives in time (not fastest) | Paying more for speed only helps if the cheaper one would be late |
 | 2026-12-16 | Excess measured on stock on hand only | Open POs aren't paid yet and can be reduced; counting them flagged 88 of 200 products |

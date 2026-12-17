@@ -12,7 +12,7 @@ const TOOLS = [
   {
     href: "/ops/tools/data-sources",
     title: "Data sources",
-    description: "Import sales, stock and purchase orders from CSV or Excel.",
+    description: "Upload your Excel workbook: suppliers, products, stock, sales and purchase orders.",
     adminOnly: true,
   },
   { href: "/ops/tools/settings", title: "Settings", description: "Service level and planning defaults.", adminOnly: true },

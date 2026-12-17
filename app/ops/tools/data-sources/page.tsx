@@ -1,32 +1,94 @@
-// Data sources: import CSV/XLSX and see the last load (step 7). Admin only.
+// Data sources: the admin uploads the client's Excel workbook and sees the import history. Admin only.
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LocalTime } from "@/components/local-time";
+import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { RowsSkeleton } from "@/components/ui/skeleton";
+import { Table, Td, Th } from "@/components/ui/table";
 import { requireAdmin } from "@/lib/auth";
+import { DATASET_INFO } from "@/lib/import/catalog";
+import type { Dataset } from "@/lib/import/datasets";
+import { formatCount } from "@/lib/format";
+import { createClient } from "@/lib/supabase/server";
+import { ImportPanel } from "./import-panel";
 
 export const metadata: Metadata = { title: "Data sources" };
 
 export default function DataSourcesPage() {
-  return (
-    <Suspense fallback={<RowsSkeleton />}>
-      <Content />
-    </Suspense>
-  );
-}
-
-async function Content() {
-  await requireAdmin();
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         back={{ href: "/ops/tools", label: "Tools" }}
         eyebrow="Tools"
         title="Data sources"
-        description="Import sales, stock and purchase orders from CSV or Excel."
+        description="Bring in the spreadsheets you already keep. Every row is checked first: problems are listed with their row number and skipped. Uploading the same file again changes nothing."
       />
-      <EmptyState title="Imports come next" description="Loading the sample data is the next step." />
+      <Suspense fallback={<RowsSkeleton rows={6} />}>
+        <Content />
+      </Suspense>
     </div>
+  );
+}
+
+async function Content() {
+  await requireAdmin();
+  return (
+    <>
+      <ImportPanel />
+      <section aria-labelledby="history-title" className="flex flex-col gap-3">
+        <h2 id="history-title" className="text-lg font-semibold">
+          Import history
+        </h2>
+        <History />
+      </section>
+    </>
+  );
+}
+
+async function History() {
+  const supabase = await createClient();
+  const [{ data: batches, error }, { data: profiles }] = await Promise.all([
+    supabase
+      .from("import_batches")
+      .select("id, dataset, file_name, rows_ok, rows_failed, user_id, created_at")
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase.from("profiles").select("user_id, full_name"),
+  ]);
+  if (error) throw new Error(`Could not load the import history: ${error.message}`);
+  if (!batches || batches.length === 0) {
+    return <EmptyState title="No imports yet" description="Upload the workbook above; the tabs are imported in the right order." />;
+  }
+
+  const names = new Map((profiles ?? []).map((p) => [p.user_id as string, p.full_name as string]));
+  return (
+    <Table caption="Last 20 imports">
+      <thead>
+        <tr>
+          <Th>When</Th>
+          <Th>File</Th>
+          <Th>Data</Th>
+          <Th numeric>Saved</Th>
+          <Th numeric>Skipped</Th>
+          <Th>By</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {batches.map((b) => (
+          <tr key={b.id}>
+            <Td>
+              <LocalTime iso={b.created_at} />
+            </Td>
+            <Td>{b.file_name}</Td>
+            <Td>{DATASET_INFO[b.dataset as Dataset]?.title ?? b.dataset}</Td>
+            <Td numeric>{formatCount(b.rows_ok)}</Td>
+            <Td numeric>{b.rows_failed > 0 ? <Badge tone="excess">{formatCount(b.rows_failed)}</Badge> : "0"}</Td>
+            <Td>{names.get(b.user_id) ?? "—"}</Td>
+          </tr>
+        ))}
+      </tbody>
+    </Table>
   );
 }

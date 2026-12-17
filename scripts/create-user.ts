@@ -2,9 +2,8 @@
 // Usage: npm run user:create -- <email> <ops_lead|admin> "<Full name>"
 // The password is typed hidden, never passed as an argument (it would stay in the shell history).
 import { createClient } from "@supabase/supabase-js";
-import { createInterface } from "node:readline/promises";
-import { Writable } from "node:stream";
 import { z } from "zod";
+import { askHidden } from "./ask-hidden";
 
 const input = z.object({
   email: z.email(),
@@ -12,23 +11,6 @@ const input = z.object({
   fullName: z.string().trim().min(1).max(100),
   password: z.string().min(12, "Password must have at least 12 characters"),
 });
-
-async function askHidden(prompt: string): Promise<string> {
-  let muted = false;
-  const output = new Writable({
-    write(chunk, _encoding, done) {
-      if (!muted) process.stdout.write(chunk);
-      done();
-    },
-  });
-  const rl = createInterface({ input: process.stdin, output, terminal: true });
-  const answer = rl.question(prompt);
-  muted = true; // hide what is typed after the prompt
-  const value = await answer;
-  rl.close();
-  process.stdout.write("\n");
-  return value;
-}
 
 async function main() {
   const [email, role, fullName] = process.argv.slice(2);

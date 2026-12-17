@@ -9,8 +9,10 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "data:generate": "tsx scripts/sample-data/write-csv.ts",
-    "user:create": "tsx --env-file=.env.local scripts/create-user.ts"
+    "data:generate": "tsx scripts/sample-data/write-csv.ts && tsx scripts/sample-data/write-xlsx.ts",
+    "user:create": "tsx --env-file=.env.local scripts/create-user.ts",
+    "data:load": "tsx --env-file=.env.local scripts/load-data.ts",
+    "data:verify": "tsx --env-file=.env.local scripts/verify-data.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -18,7 +20,9 @@
     "next": "16.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "read-excel-file": "^9.3.29",
     "server-only": "^0.0.1",
+    "write-excel-file": "^4.1.17",
     "zod": "^4.6.7"
   },
   "devDependencies": {
