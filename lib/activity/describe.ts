@@ -31,7 +31,11 @@ export type Activity = {
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
 const n = (v: unknown) => Number(v);
-const usd = (v: unknown) => `$${n(v).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+// Whole dollars without cents ("$30,000"); otherwise always two decimals ("$539.90", never "$539.9").
+const usd = (v: unknown) => {
+  const cents = Number.isInteger(n(v)) ? 0 : 2;
+  return `$${n(v).toLocaleString("en-US", { minimumFractionDigits: cents, maximumFractionDigits: 2 })}`;
+};
 const count = (v: unknown) => n(v).toLocaleString("en-US");
 const day = (v: unknown) =>
   new Date(`${String(v).slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -165,7 +169,7 @@ export function describe(row: AuditRow, lookups: Lookups): Activity {
     case "store_orders": {
       const lines = Array.isArray(d.lines) ? d.lines : [];
       const units = lines.reduce((s: number, l) => s + n(obj(l).qty), 0);
-      return { ...base, kind: "store", text: `Store order #${String(row.entity_id)}: ${count(units)} units, ${usd(d.total)}` };
+      return { ...base, kind: "store", text: `Store order #${String(row.entity_id)}: ${count(units)} ${units === 1 ? "unit" : "units"}, ${usd(d.total)}` };
     }
 
     case "demo":

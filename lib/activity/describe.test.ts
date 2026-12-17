@@ -39,8 +39,10 @@ group("describe (audit rows as sentences)", () => {
     expect(describe(row({ action: "insert", entity: "import_batches", details: { after: { dataset: "purchase_orders", file_name: "data.xlsx", rows_ok: 832, rows_failed: 0 } } }), lookups).text)
       .toBe("Imported Purchase orders from data.xlsx: 832 rows saved, 0 rejected");
     expect(describe(row({ entity: "supplier_products", entity_id: "108", details: { before: { supplier_id: 15, unit_cost: 8.4, moq: 100 }, after: { supplier_id: 15, unit_cost: 8.9, moq: 100 } } }), lookups).text)
-      .toBe("Changed terms of Planter Box, Large (OG-013) from Coastal Value Imports: cost $8.4 → $8.9");
+      .toBe("Changed terms of Planter Box, Large (OG-013) from Coastal Value Imports: cost $8.40 → $8.90");
     expect(describe(row({ user_id: null, action: "store_order", entity: "store_orders", entity_id: "7", details: { lines: [{ qty: 2 }, { qty: 1 }], total: 59.5 } }), lookups))
-      .toMatchObject({ kind: "store", text: "Store order #7: 3 units, $59.5" });
+      .toMatchObject({ kind: "store", text: "Store order #7: 3 units, $59.50" });
+    expect(describe(row({ user_id: null, action: "store_order", entity: "store_orders", entity_id: "3", details: { lines: [{ qty: 1 }], total: 64.49 } }), lookups))
+      .toMatchObject({ text: "Store order #3: 1 unit, $64.49" });
   });
 });
