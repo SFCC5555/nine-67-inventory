@@ -2,6 +2,7 @@
 // (instant); the user menu reads the session and the active tab reads the URL, so both stream in behind
 // <Suspense>. Each page and server action checks access itself through lib/auth.ts.
 import { Suspense } from "react";
+import { AgentChat } from "@/components/agent/agent-chat";
 import { signOut } from "@/app/login/actions";
 import { Wordmark } from "@/components/brand/logos";
 import { ActiveNav } from "@/components/nav/active-nav";
@@ -56,6 +57,11 @@ export default function OpsLayout({ children }: LayoutProps<"/ops">) {
             <ActiveNav variant="tabbar" />
           </Suspense>
         </nav>
+
+        {/* Inventory Agent: Ask button + panel (reads the current path, so inside Suspense) */}
+        <Suspense fallback={null}>
+          <AgentChat />
+        </Suspense>
       </div>
     </ToastProvider>
   );

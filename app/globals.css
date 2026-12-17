@@ -133,3 +133,30 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-steel) 20%, transparent);
   }
 }
+
+/* Inventory Agent "reading" eyes: pupils sweep left to right over two lines, then start again. */
+@keyframes agent-eyes-read {
+  0%,
+  4% {
+    transform: translate(-38px, -16px);
+  }
+  44% {
+    transform: translate(38px, -16px);
+  }
+  50%,
+  54% {
+    transform: translate(-38px, 16px);
+  }
+  94%,
+  100% {
+    transform: translate(38px, 16px);
+  }
+}
+.agent-eyes {
+  animation: agent-eyes-read 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-eyes {
+    animation: none;
+  }
+}

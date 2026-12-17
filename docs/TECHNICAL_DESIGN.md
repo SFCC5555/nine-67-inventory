@@ -122,13 +122,23 @@ Thresholds come from `settings` (defaults in brackets).
 
 ## 6. AI agent ("Ask the data")
 - **Tool calling, not RAG**: data is structured, numbers come from `lib/inventory`, and Claude explains them.
-- Read-only tools, inputs validated with zod, no free-form SQL: `get_priority_list`, `find_products`,
-  `get_product_detail`, `list_stockout_risks(horizon_days)`, `list_excess_stock(min_cover_days)`,
-  `get_reorder_recommendation(sku)`, `get_supplier_performance`, `get_analytics_summary`.
-- Page context (current `sku` or screen) is sent with the question.
-- Model per task (e.g. a fast model for simple lookups, a stronger one for analysis); chosen at that step after reading
-  the current docs.
-- System prompt: answer only from tool results, cite the numbers, say when the data does not answer the question.
+- **Where it runs**: Messages API with a manual tool loop in our server (`lib/agent/run.ts`), not Managed Agents:
+  short Q&A turns, tools must run with the user's session (RLS), no beta dependency for the loop.
+- **Model**: Claude Opus 5.5 (`claude-opus-5-5`) at low effort (fast, short answers); server-side refusal fallback
+  (`fallbacks: "default"`). System prompt and tools are identical on every request, so they are cached.
+- **Tools** (`lib/agent/tools.ts`), read-only, zod-validated, pure functions over the same analysis the screens use:
+  `get_priority_list`, `find_products` (incl. by supplier), `get_product_detail`, `list_stockout_risks`,
+  `list_excess_stock`, `get_reorder_recommendation`, `get_supplier_performance`. Invalid input or an unknown SKU
+  returns an error result the model can correct. No free-form SQL. (`get_analytics_summary` arrives with step 10.)
+- **Prompt** (`lib/agent/prompt.ts`): answer data questions only from tool results (never recompute), app and concept
+  questions from a fixed guide to the app, say when the data doesn't answer, can't change anything (points to the
+  screen that does), replies in the user's language. Current screen sent with each question ("this product" = the
+  SKU of the product page); earlier turns sent as a short text recap (not replayed turns).
+- **Route** `POST /api/agent`: session required, input validated, data read with the user's session, 30 questions
+  per user per hour, max 6 tool rounds, answer streamed as JSON lines (tool used / text / done / error).
+- **Traceability**: `agent_questions` stores who asked what, from which screen, which tools answered and the outcome.
+- **UI**: Ask button on every ops screen (expands to "Ask the Inventory Agent" on desktop hover); panel with screen-
+  aware suggestions, streamed answer, "Data used" per answer; the agent's glasses "read" while tools run.
 
 ## 7. Data import
 - Datasets: suppliers, products, supplier_products, inventory, sales, purchase_orders (one row per PO line).
@@ -193,7 +203,7 @@ Thresholds come from `settings` (defaults in brackets).
    Spinner, Toast, agent panel look, navigation shell; reference page at `/ops/tools/design`; mobile check.
 7. Import ✅: Excel workbook import screen, CSV load script, initial data load through the screen.
 8. Today, products list and product detail (recommendation, stock adjustment, admin edit), alert actions ✅.
-9. Ask the data.
+9. Ask the data ✅.
 10. Analytics: backtest, projection, ROI.
 11. Suppliers screen and Tools hub: data sources, settings, activity log.
 12. Store: catalog, product page, simulated checkout.
@@ -228,6 +238,12 @@ One line per decision that changed the design or deviated from it.
 | 2026-12-16 | Demand: category seasonality, 56-day seasonless level on in-stock days | The original "28-day average × seasonal factor" counted the season twice and treated stock-out days as low demand |
 | 2026-12-16 | Alternative supplier: cheapest that arrives in time (not fastest) | Paying more for speed only helps if the cheaper one would be late |
 | 2026-12-16 | Excess measured on stock on hand only | Open POs aren't paid yet and can be reduced; counting them flagged 88 of 200 products |
+| 2026-12-17 | Agent on the Messages API with our own tool loop, not Managed Agents | Tools need the user's session (RLS); turns are short; no beta dependency; easy to explain |
+| 2026-12-17 | Claude Opus 5.5 at low effort for the agent | Current recommended model; low effort keeps answers to 3–7 s; demo volume makes cost cents |
+| 2026-12-17 | Agent tools are pure functions over the screens' analysis | The agent quotes exactly what the screens show; tools are unit-tested without the API |
+| 2026-12-17 | Earlier turns sent as a text recap, not replayed assistant turns | Keeps each request small and avoids replaying thinking blocks across requests |
+| 2026-12-17 | `agent_questions` table + 30 questions/hour per user | Traceability of the AI feature and a cap on spend from a shared demo link |
+| 2026-12-17 | Answers rendered from plain text into React elements (lists, bold), never raw HTML | Model output can't inject markup into the page |
 | 2026-12-17 | Screens read one cached analysis per request (`lib/data/inventory.ts` → `analyzeInventory`), with the user's session | Today, Products and the detail always show the same numbers; RLS applies to every read; ~0.7 s load + 0.3 s compute for 200 products |
 | 2026-12-17 | `v_daily_sales` view returns a year of daily units per product as an array | One query instead of paging ~65k rows through the API |
 | 2026-12-17 | "Data as of" = `settings.business_date`, not the calendar date | Every calculation counts from the last data load; using today's date would treat the missing days as zero sales |

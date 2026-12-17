@@ -168,6 +168,40 @@ describe("set_primary_supplier", () => {
   });
 });
 
+describe("agent_questions", () => {
+  const ask = (user: string, asUser = user) =>
+    t.as("authenticated", asUser, `insert into agent_questions (user_id, question, page) values ('${user}', 'What runs out?', '/ops') returning id`);
+
+  it("records a question signed as the asker and lets them finish it", async () => {
+    const insert = await ask(USERS.ops);
+    expect(insert.ok).toBe(true);
+    const id = insert.ok ? insert.rows[0].id : 0;
+    const done = await t.as("authenticated", USERS.ops,
+      `update agent_questions set status = 'answered', tools = '["get_priority_list"]' where id = ${id}`);
+    expect(done.ok && done.affected).toBe(1);
+  });
+
+  it("refuses a question signed as someone else", async () => {
+    expect(isDenied(await ask(USERS.admin, USERS.ops))).toBe(true);
+  });
+
+  it("shows ops leads only their own questions; admins see all", async () => {
+    await ask(USERS.ops);
+    await ask(USERS.admin);
+    const count = async (user: string) => {
+      const r = await t.as("authenticated", user, "select count(*)::int as n from agent_questions");
+      return r.ok ? r.rows[0].n : -1;
+    };
+    expect(await count(USERS.ops)).toBe(1);
+    expect(await count(USERS.admin)).toBe(2);
+  });
+
+  it("rejects an empty or very long question", async () => {
+    await expect(t.db.exec(`insert into agent_questions (user_id, question) values ('${USERS.ops}', '')`)).rejects.toThrow();
+    await expect(t.db.exec(`insert into agent_questions (user_id, question) values ('${USERS.ops}', repeat('x', 1001))`)).rejects.toThrow();
+  });
+});
+
 describe("anon (not signed in)", () => {
   it.each([
     ["read tables", "select * from products"],

@@ -29,6 +29,10 @@ never edited in the dashboard. An applied migration is never changed; fixes go i
 | `import_batches` | `id` | Import history and row errors | Dataset from a fixed list |
 | `audit_log` | `id` | Who changed what, before/after | Written only by triggers and functions |
 
+`agent_questions` (step 9): one row per question to the Inventory Agent: user, question (1–1000 chars), screen, status
+(`started` / `answered` / `failed` / `refused`), tools used. Ops leads read and update their own rows; admins read all.
+The server counts a user's rows in the last hour to enforce the agent's hourly limit.
+
 ## Staff accounts
 
 Invite-only: public sign-up is off in Supabase Auth. An account is created with
